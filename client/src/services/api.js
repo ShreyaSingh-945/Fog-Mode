@@ -27,6 +27,7 @@ async function request(path, options = {}) {
 
 export const api = {
   getHealth: () => request('/health'),
+  getAuthMe: () => request('/auth/me'),
   getStations: () => request('/stations'),
   getTrains: () => request('/trains'),
   getCorridors: () => request('/corridors'),
@@ -35,6 +36,8 @@ export const api = {
   getJourney: (id) => request(`/journeys/${id}`),
   createJourney: (payload) =>
     request('/journeys', { method: 'POST', body: JSON.stringify(payload) }),
+  updateJourney: (id, payload) =>
+    request(`/journeys/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteJourney: (id) => request(`/journeys/${id}`, { method: 'DELETE' }),
 
   getGroup: (journeyId) => request(`/groups/${journeyId}`),
@@ -57,4 +60,23 @@ export const api = {
 
   evaluateJourney: (journeyId) =>
     request(`/journeys/${journeyId}/evaluate`, { method: 'POST' }),
+  evaluateAlternatives: (payload) =>
+    request('/evaluate/alternatives', { method: 'POST', body: JSON.stringify(payload) }),
+  resetAlternativesLoad: (windowKey = 'CNB-PRYJ-EVENING') =>
+    request('/evaluate/alternatives/reset-load', {
+      method: 'POST',
+      body: JSON.stringify({ windowKey }),
+    }),
+  evaluateMultiModal: (payload) =>
+    request('/evaluate/multimodal', { method: 'POST', body: JSON.stringify(payload) }),
+  evaluateRegret: (payload) =>
+    request('/evaluate/regret', { method: 'POST', body: JSON.stringify(payload) }),
+  evaluateCommitment: (payload) =>
+    request('/evaluate/commitment', { method: 'POST', body: JSON.stringify(payload) }),
+
+  getJourneyAlerts: (journeyId) => request(`/journeys/${journeyId}/alerts`),
+  testSnsAlert: (payload) =>
+    request('/alerts/test-sns', { method: 'POST', body: JSON.stringify(payload) }),
+
+  getOfflineBundle: (journeyId) => request(`/journeys/${journeyId}/offline-bundle`),
 };

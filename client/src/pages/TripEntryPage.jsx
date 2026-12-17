@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, TrainFront } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Compass,
+  Flame,
+  MapPin,
+  Ticket,
+  Train,
+  TrainFront,
+} from 'lucide-react';
 import { api } from '../services/api';
 
 const COACH_OPTIONS = ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'A1', 'A2', 'S1', 'S3', 'S6', 'GN1'];
@@ -97,37 +106,42 @@ export default function TripEntryPage({ onCreated }) {
 
   if (loadingTrains) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center text-slate-400">
-        Loading demo railway timetables...
+      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500 shadow-sm">
+        Loading railway timetables...
       </div>
     );
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <TrainFront className="h-6 w-6 text-blue-400" />
-          Plan a 2-Leg Connection Journey
-        </h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Enter both legs of your journey. Fog Mode evaluates transfer slack, coach position,
-          crowd bottlenecks, and backup survival options.
-        </p>
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div className="rounded-2xl bg-gradient-to-r from-[#0B2C5F] to-[#17468F] text-white p-5 shadow-md flex items-start gap-3.5">
+        <div className="h-11 w-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+          <TrainFront className="h-6 w-6 text-[#F37021]" />
+        </div>
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold">
+            Plan a 2-Leg Connection Journey
+          </h1>
+          <p className="text-xs sm:text-sm text-blue-100 mt-1">
+            Enter both legs of your journey. Fog Mode computes transfer slack, coach micro-routing,
+            FOB crowd congestion, and eligible backup alternatives.
+          </p>
+        </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 font-medium">
           {error}
         </div>
       )}
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-6"
+        className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-6"
       >
         <div>
-          <label className="block text-xs font-semibold uppercase text-slate-400 mb-1.5">
+          <label className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-600 mb-1.5">
+            <Compass className="h-3.5 w-3.5 text-[#0B2C5F]" />
             Journey Name (Optional)
           </label>
           <input
@@ -135,22 +149,27 @@ export default function TripEntryPage({ onCreated }) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g., Delhi to Prayagraj Winter Fog Commute"
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500"
+            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0B2C5F] focus:bg-white"
           />
         </div>
 
         {/* Leg 1 */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-4">
-          <h2 className="text-sm font-bold text-blue-400 uppercase tracking-wider">
-            Leg 1 · Incoming Train
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="rounded-xl border border-slate-200 bg-[#F9FBFE] overflow-hidden">
+          <div className="bg-[#EFF4FB] border-b border-slate-200 px-4 py-2.5 flex items-center gap-2">
+            <TrainFront className="h-4 w-4 text-[#F37021]" />
+            <h2 className="text-xs font-extrabold text-[#0B2C5F] uppercase tracking-wider">
+              Leg 1 · Incoming Train Details
+            </h2>
+          </div>
+          <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Train</label>
+              <label className="flex items-center gap-1 text-xs font-semibold text-slate-600 mb-1">
+                <Train className="h-3.5 w-3.5 text-[#0B2C5F]" /> Train
+              </label>
               <select
                 value={leg1Train}
                 onChange={(e) => handleLeg1TrainChange(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 font-medium"
               >
                 {trains.map((t) => (
                   <option key={t.trainNumber} value={t.trainNumber}>
@@ -161,11 +180,13 @@ export default function TripEntryPage({ onCreated }) {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Boarding</label>
+                <label className="flex items-center gap-1 text-xs font-semibold text-slate-600 mb-1">
+                  <MapPin className="h-3.5 w-3.5 text-[#0B2C5F]" /> Boarding
+                </label>
                 <select
                   value={boarding1}
                   onChange={(e) => setBoarding1(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 font-medium"
                 >
                   {leg1Stops.map((s) => (
                     <option key={s.stationCode} value={s.stationCode}>
@@ -175,11 +196,13 @@ export default function TripEntryPage({ onCreated }) {
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Interchange (Alight)</label>
+                <label className="flex items-center gap-1 text-xs font-semibold text-slate-600 mb-1">
+                  <MapPin className="h-3.5 w-3.5 text-[#F37021]" /> Interchange
+                </label>
                 <select
                   value={alighting1}
                   onChange={(e) => setAlighting1(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 font-medium"
                 >
                   {leg1Stops.map((s) => (
                     <option key={s.stationCode} value={s.stationCode}>
@@ -190,11 +213,13 @@ export default function TripEntryPage({ onCreated }) {
               </div>
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Your Coach (For F2 Routing)</label>
+              <label className="flex items-center gap-1 text-xs font-semibold text-slate-600 mb-1">
+                <Compass className="h-3.5 w-3.5 text-emerald-700" /> Your Coach (For F2 Routing)
+              </label>
               <select
                 value={coach}
                 onChange={(e) => setCoach(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 font-medium"
               >
                 {COACH_OPTIONS.map((c) => (
                   <option key={c} value={c}>
@@ -204,11 +229,13 @@ export default function TripEntryPage({ onCreated }) {
               </select>
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Ticket Class (For F9 Filter)</label>
+              <label className="flex items-center gap-1 text-xs font-semibold text-slate-600 mb-1">
+                <Ticket className="h-3.5 w-3.5 text-[#F37021]" /> Ticket Class (For F9 Filter)
+              </label>
               <select
                 value={ticketClass}
                 onChange={(e) => setTicketClass(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 font-medium"
               >
                 {CLASS_OPTIONS.map((cl) => (
                   <option key={cl} value={cl}>
@@ -221,17 +248,22 @@ export default function TripEntryPage({ onCreated }) {
         </div>
 
         {/* Leg 2 */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-4">
-          <h2 className="text-sm font-bold text-emerald-400 uppercase tracking-wider">
-            Leg 2 · Connecting Train from {alighting1}
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="rounded-xl border border-slate-200 bg-[#F9FBFE] overflow-hidden">
+          <div className="bg-[#EFF4FB] border-b border-slate-200 px-4 py-2.5 flex items-center gap-2">
+            <Train className="h-4 w-4 text-emerald-700" />
+            <h2 className="text-xs font-extrabold text-emerald-800 uppercase tracking-wider">
+              Leg 2 · Connecting Train from {alighting1}
+            </h2>
+          </div>
+          <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Connecting Train</label>
+              <label className="flex items-center gap-1 text-xs font-semibold text-slate-600 mb-1">
+                <Train className="h-3.5 w-3.5 text-emerald-700" /> Connecting Train
+              </label>
               <select
                 value={leg2Train}
                 onChange={(e) => handleLeg2TrainChange(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 font-medium"
               >
                 {trains.map((t) => (
                   <option key={t.trainNumber} value={t.trainNumber}>
@@ -241,11 +273,13 @@ export default function TripEntryPage({ onCreated }) {
               </select>
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Final Destination</label>
+              <label className="flex items-center gap-1 text-xs font-semibold text-slate-600 mb-1">
+                <MapPin className="h-3.5 w-3.5 text-[#0B2C5F]" /> Final Destination
+              </label>
               <select
                 value={destination2}
                 onChange={(e) => setDestination2(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 font-medium"
               >
                 {leg2Stops.map((s) => (
                   <option key={s.stationCode} value={s.stationCode}>
@@ -259,13 +293,14 @@ export default function TripEntryPage({ onCreated }) {
 
         {/* Consequence Profile */}
         <div>
-          <label className="block text-xs font-semibold uppercase text-slate-400 mb-1.5">
+          <label className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-600 mb-1.5">
+            <Flame className="h-3.5 w-3.5 text-[#F37021]" />
             Missed Connection Consequence (F10 Asymmetric Regret)
           </label>
           <select
             value={consequenceType}
             onChange={(e) => setConsequenceType(e.target.value)}
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white"
+            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 font-medium"
           >
             {CONSEQUENCE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -275,18 +310,18 @@ export default function TripEntryPage({ onCreated }) {
           </select>
         </div>
 
-        <div className="flex items-center justify-between pt-2">
-          <span className="text-xs text-slate-400 flex items-center gap-1.5">
-            {boarding1} <ArrowRight className="h-3.5 w-3.5" /> {alighting1}{' '}
-            <ArrowRight className="h-3.5 w-3.5" /> {destination2}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <span className="text-xs font-bold font-rail text-[#0B2C5F] flex items-center gap-1.5">
+            {boarding1} <ArrowRight className="h-3.5 w-3.5 text-[#F37021]" /> {alighting1}{' '}
+            <ArrowRight className="h-3.5 w-3.5 text-[#F37021]" /> {destination2}
           </span>
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold text-sm cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#F37021] hover:bg-[#DF6116] disabled:opacity-50 text-white font-bold text-sm cursor-pointer shadow-sm"
           >
             <CheckCircle2 className="h-4 w-4" />
-            {submitting ? 'Saving Journey...' : 'Save Journey'}
+            {submitting ? 'Saving Journey...' : 'Save & Evaluate Journey'}
           </button>
         </div>
       </form>

@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Flame, RotateCcw, Save, Zap } from 'lucide-react';
+import {
+  Clock,
+  CloudFog,
+  Flame,
+  Gauge,
+  GitBranch,
+  RadioTower,
+  RotateCcw,
+  Save,
+  ShieldAlert,
+  Shuffle,
+  Users,
+  Zap,
+} from 'lucide-react';
 import { api } from '../services/api';
 
 const DEFAULT_CHAOS = {
@@ -62,29 +75,40 @@ export default function ChaosPanelPage() {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center text-slate-400">
+      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500 shadow-sm">
         Loading Chaos Control Panel...
       </div>
     );
   }
 
+  const toggleSwitches = [
+    { key: 'corridorDisruption', label: 'Corridor Domino Disruption (F1)', icon: GitBranch },
+    { key: 'injectGhostUpdate', label: 'Inject Impossible Ghost Update (F5)', icon: ShieldAlert },
+    { key: 'forcePlatformSwitch', label: 'Force Last-Minute Platform Switch (F3)', icon: Shuffle },
+    { key: 'deadZoneActive', label: 'Simulate Cellular Dead-Zone (F8)', icon: RadioTower },
+  ];
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Flame className="h-6 w-6 text-amber-400" />
-            Judge &amp; Admin Chaos Control Panel
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Controlled simulation switches for fog delays, ghost feeds, platform volatility,
-            FOB bottlenecks, and dead zones.
-          </p>
+    <div className="max-w-4xl mx-auto space-y-5">
+      <div className="rounded-2xl bg-gradient-to-r from-[#0B2C5F] to-[#17468F] text-white p-5 shadow-md flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="h-11 w-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+            <Flame className="h-6 w-6 text-[#F37021]" />
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-extrabold">
+              Judge &amp; Admin Chaos Control Panel
+            </h1>
+            <p className="text-xs sm:text-sm text-blue-100 mt-1">
+              Controlled simulation switches for fog delays, ghost feeds, platform volatility, FOB
+              bottlenecks, and cellular dead zones.
+            </p>
+          </div>
         </div>
         <button
           onClick={handleReset}
           disabled={saving}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-sm text-slate-200 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-sm font-semibold text-white cursor-pointer"
         >
           <RotateCcw className="h-4 w-4" />
           Reset All
@@ -92,20 +116,20 @@ export default function ChaosPanelPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
         </div>
       )}
       {feedback && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 font-medium">
           {feedback}
         </div>
       )}
 
       {/* Quick Presets */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase text-slate-400">
-          <Zap className="h-4 w-4 text-amber-400" />
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+        <div className="flex items-center gap-2 text-xs font-extrabold uppercase text-[#0B2C5F]">
+          <Zap className="h-4 w-4 text-[#F37021]" />
           One-Click Demo Scenarios
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -116,15 +140,16 @@ export default function ChaosPanelPage() {
                 {
                   ...DEFAULT_CHAOS,
                   fogLevel: 'DENSE',
-                  leg1ExtraDelayMins: 28,
+                  leg1ExtraDelayMins: 35,
                   corridorDisruption: true,
                 },
-                'Applied: Dense Fog +28m Delay & Corridor Disruption'
+                'Applied: Dense Fog +35m Delay & Corridor Disruption (triggers SPRINT mode)'
               )
             }
-            className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-200 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F37021] hover:bg-[#DF6116] text-white text-xs font-bold cursor-pointer"
           >
-            Dense Fog (+28m + Corridor)
+            <CloudFog className="h-3.5 w-3.5" />
+            Dense Fog (+35m + Corridor · SPRINT)
           </button>
           <button
             type="button"
@@ -134,8 +159,9 @@ export default function ChaosPanelPage() {
                 'Applied: Ghost Update Injection Enabled (F5)'
               )
             }
-            className="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-200 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold cursor-pointer"
           >
+            <ShieldAlert className="h-3.5 w-3.5" />
             Ghost Feed Attack
           </button>
           <button
@@ -146,24 +172,39 @@ export default function ChaosPanelPage() {
                 'Applied: Peak Crowd 1.9x + Platform Switch'
               )
             }
-            className="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-200 text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-xs font-bold cursor-pointer"
           >
+            <Users className="h-3.5 w-3.5" />
             FOB Surge + Platform Switch
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              applyChaos(
+                { ...state, deadZoneActive: true },
+                'Applied: Cellular Dead-Zone Blackout (F8 CACHED Mode)'
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer"
+          >
+            <RadioTower className="h-3.5 w-3.5" />
+            Simulate Dead-Zone (F8)
           </button>
         </div>
       </div>
 
       {/* Detailed Controls */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-5">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-400 mb-1.5">
+            <label className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-600 mb-1.5">
+              <CloudFog className="h-3.5 w-3.5 text-[#0B2C5F]" />
               Fog Severity
             </label>
             <select
               value={state.fogLevel}
               onChange={(e) => setState({ ...state, fogLevel: e.target.value })}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white"
+              className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 font-medium"
             >
               <option value="NONE">NONE (Clear Visibility)</option>
               <option value="MODERATE">MODERATE (Reduced Recovery)</option>
@@ -172,8 +213,9 @@ export default function ChaosPanelPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-400 mb-1.5">
-              Leg 1 Simulated Extra Delay: {state.leg1ExtraDelayMins} mins
+            <label className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-600 mb-1.5">
+              <Clock className="h-3.5 w-3.5 text-[#F37021]" />
+              Leg 1 Simulated Extra Delay: <span className="font-rail">{state.leg1ExtraDelayMins}m</span>
             </label>
             <input
               type="range"
@@ -184,13 +226,14 @@ export default function ChaosPanelPage() {
               onChange={(e) =>
                 setState({ ...state, leg1ExtraDelayMins: Number(e.target.value) })
               }
-              className="w-full accent-blue-500"
+              className="w-full accent-[#0B2C5F]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-400 mb-1.5">
-              Station FOB Crowd Multiplier (F6): {state.crowdMultiplier}x
+            <label className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-600 mb-1.5">
+              <Gauge className="h-3.5 w-3.5 text-[#F37021]" />
+              Station FOB Crowd Multiplier (F6): <span className="font-rail">{state.crowdMultiplier}x</span>
             </label>
             <input
               type="range"
@@ -201,13 +244,14 @@ export default function ChaosPanelPage() {
               onChange={(e) =>
                 setState({ ...state, crowdMultiplier: Number(e.target.value) })
               }
-              className="w-full accent-purple-500"
+              className="w-full accent-[#F37021]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase text-slate-400 mb-1.5">
-              Data Staleness Override: {state.staleMinutesOverride} mins
+            <label className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-600 mb-1.5">
+              <Clock className="h-3.5 w-3.5 text-amber-600" />
+              Data Staleness Override: <span className="font-rail">{state.staleMinutesOverride}m</span>
             </label>
             <input
               type="range"
@@ -218,28 +262,26 @@ export default function ChaosPanelPage() {
               onChange={(e) =>
                 setState({ ...state, staleMinutesOverride: Number(e.target.value) })
               }
-              className="w-full accent-amber-500"
+              className="w-full accent-amber-600"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          {[
-            { key: 'corridorDisruption', label: 'Corridor Domino Disruption (F1)' },
-            { key: 'injectGhostUpdate', label: 'Inject Impossible Ghost Update (F5)' },
-            { key: 'forcePlatformSwitch', label: 'Force Last-Minute Platform Switch (F3)' },
-            { key: 'deadZoneActive', label: 'Simulate Cellular Dead-Zone (F8)' },
-          ].map((item) => (
+          {toggleSwitches.map(({ key, label, icon: Icon }) => (
             <label
-              key={item.key}
-              className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 cursor-pointer"
+              key={key}
+              className="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F9FBFE] px-4 py-3 cursor-pointer hover:border-[#0B2C5F]/40"
             >
-              <span className="text-sm text-slate-200">{item.label}</span>
+              <span className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                <Icon className="h-4 w-4 text-[#0B2C5F]" />
+                {label}
+              </span>
               <input
                 type="checkbox"
-                checked={Boolean(state[item.key])}
-                onChange={(e) => setState({ ...state, [item.key]: e.target.checked })}
-                className="h-4 w-4 accent-blue-500"
+                checked={Boolean(state[key])}
+                onChange={(e) => setState({ ...state, [key]: e.target.checked })}
+                className="h-4 w-4 accent-[#0B2C5F]"
               />
             </label>
           ))}
@@ -249,8 +291,8 @@ export default function ChaosPanelPage() {
           <button
             type="button"
             disabled={saving}
-            onClick={() => applyChaos(state, 'Chaos flags saved to MongoDB Atlas')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold text-sm cursor-pointer"
+            onClick={() => applyChaos(state, 'Chaos flags saved to MongoDB')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B2C5F] hover:bg-[#123C7D] disabled:opacity-50 text-white font-bold text-sm cursor-pointer shadow-sm"
           >
             <Save className="h-4 w-4" />
             {saving ? 'Applying...' : 'Apply Chaos Settings'}
