@@ -373,6 +373,18 @@ export const INITIAL_TRUSTED_EVENTS = [
     payloadHash: 'seed-12418-cnb-0',
     source: 'SIMULATED_PROVIDER',
   },
+  {
+    trainNumber: '12180',
+    stationCode: 'CNB',
+    stationSequence: 1,
+    distanceKm: 440,
+    reportedDelayMins: 0,
+    reportedPlatform: '5',
+    trustStatus: 'TRUSTED',
+    validationReasons: ['On-time origin departure preparation (simulated)'],
+    payloadHash: 'seed-12180-cnb-0',
+    source: 'SIMULATED_PROVIDER',
+  },
 ];
 
 export const INITIAL_LOAD_TRACKER = [

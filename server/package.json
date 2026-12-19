@@ -7,9 +7,15 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "seed": "node src/seed/seedDatabase.js"
+    "seed": "node src/seed/seedDatabase.js",
+    "aws:s3-sync": "node src/scripts/syncStaticDataToS3.js",
+    "aws:verify": "node src/scripts/verifyPhase9Aws.js"
   },
   "dependencies": {
+    "@aws-sdk/client-lambda": "^3.1194.0",
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/client-sns": "^3.1194.0",
+    "aws-jwt-verify": "^5.2.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",

@@ -8,6 +8,7 @@ import groupRoutes from './routes/groupRoutes.js';
 import chaosRoutes from './routes/chaosRoutes.js';
 import feedRoutes from './routes/feedRoutes.js';
 import intelligenceRoutes from './routes/intelligenceRoutes.js';
+import awsRoutes from './routes/awsRoutes.js';
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.use('/api', groupRoutes);
 app.use('/api', chaosRoutes);
 app.use('/api', feedRoutes);
 app.use('/api', intelligenceRoutes);
+app.use('/api', awsRoutes);
 
 // 404 fallback
 app.use((req, res) => {

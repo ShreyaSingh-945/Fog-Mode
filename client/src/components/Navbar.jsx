@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import {
+  Cloud,
   Compass,
   Database,
   Flame,
@@ -20,6 +21,7 @@ const navItems = [
 
 export default function Navbar({ health, isOnline = true, offlineMeta = {} }) {
   const dbConnected = health?.database?.state === 'connected';
+  const awsEnabled = Boolean(health?.awsIntegrationEnabled);
 
   return (
     <header className="sticky top-0 z-30 shadow-sm">
@@ -44,6 +46,21 @@ export default function Navbar({ health, isOnline = true, offlineMeta = {} }) {
               deadZoneActive={Boolean(offlineMeta.deadZoneActive)}
               syncedAt={offlineMeta.syncedAt}
             />
+            <span
+              title={
+                awsEnabled
+                  ? `AWS Live (${health?.aws?.region || 'ap-south-1'})`
+                  : 'AWS local fallback mode (Phase 9 flags disabled)'
+              }
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border font-semibold ${
+                awsEnabled
+                  ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+                  : 'bg-slate-700/80 border-slate-500 text-slate-300'
+              }`}
+            >
+              <Cloud className="h-3 w-3" />
+              {awsEnabled ? 'AWS: LIVE' : 'AWS: LOCAL'}
+            </span>
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border font-semibold ${
                 isOnline && dbConnected

@@ -1,9 +1,29 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const AUTH_TOKEN_KEY = 'fogmode_cognito_id_token';
+
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) localStorage.setItem(AUTH_TOKEN_KEY, token);
+    else localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch {
+    // Ignore storage errors in private mode
+  }
+}
 
 async function request(path, options = {}) {
+  const token = getAuthToken();
   const response = await fetch(`${API_BASE}${path}`, {
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {}),
     },
     ...options,
@@ -79,4 +99,9 @@ export const api = {
     request('/alerts/test-sns', { method: 'POST', body: JSON.stringify(payload) }),
 
   getOfflineBundle: (journeyId) => request(`/journeys/${journeyId}/offline-bundle`),
+
+  getAwsStatus: () => request('/aws/status'),
+  syncS3Static: () => request('/aws/s3/sync-static', { method: 'POST' }),
+  testLambdaIngest: (payload) =>
+    request('/aws/lambda/test-ingest', { method: 'POST', body: JSON.stringify(payload || {}) }),
 };

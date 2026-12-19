@@ -2,6 +2,8 @@ import crypto from 'crypto';
 import Train from '../models/Train.js';
 import TrainStatusEvent from '../models/TrainStatusEvent.js';
 import ChaosScenario from '../models/ChaosScenario.js';
+import { invokeFeedIngestLambda } from './lambdaService.js';
+import { archiveRawFeedEventToS3 } from './s3Service.js';
 import { ApiError } from '../utils/ApiError.js';
 
 const MAX_PLAUSIBLE_SPEED_KMH = 180;
@@ -143,6 +145,7 @@ export async function validateAndIngestTrainUpdate(rawPayload) {
 
   let trustStatus = 'TRUSTED';
   let validationReasons = ['All sequence, timestamp, duplicate, and speed checks passed'];
+  let validatorEngine = 'EXPRESS_LOCAL';
 
   if (quarantineReasons.length > 0) {
     trustStatus = 'QUARANTINED';
@@ -151,6 +154,46 @@ export async function validateAndIngestTrainUpdate(rawPayload) {
     trustStatus = 'REVIEW';
     validationReasons = reviewReasons;
   }
+
+  // Phase 9: Optional offload to `fogmode-feed-ingest-validator` Lambda when configured
+  if (process.env.AWS_INTEGRATION_ENABLED === 'true' && process.env.AWS_FEED_INGEST_LAMBDA_NAME) {
+    const lambdaCheck = await invokeFeedIngestLambda({
+      rawPayload: {
+        trainNumber,
+        stationCode,
+        stationSequence,
+        distanceKm,
+        reportedDelayMins,
+        reportedPlatform,
+        eventTimestamp: eventTimestamp.toISOString(),
+        source,
+      },
+      trainStops: train.stops,
+      latestTrusted,
+      duplicateHashExists: Boolean(duplicateEvent),
+    });
+    if (lambdaCheck.invoked && lambdaCheck.result?.trustStatus) {
+      trustStatus = lambdaCheck.result.trustStatus;
+      validationReasons = lambdaCheck.result.validationReasons || validationReasons;
+      validatorEngine = `AWS_LAMBDA:${lambdaCheck.functionName}`;
+    }
+  }
+
+  // Non-blocking S3 raw feed archival when AWS S3 is enabled
+  const s3Archive = await archiveRawFeedEventToS3(
+    {
+      trainNumber,
+      stationCode,
+      stationSequence,
+      distanceKm,
+      reportedDelayMins,
+      reportedPlatform,
+      eventTimestamp: eventTimestamp.toISOString(),
+      source,
+      payloadHash,
+    },
+    trustStatus
+  );
 
   const savedEvent = await TrainStatusEvent.create({
     trainNumber,
@@ -170,6 +213,8 @@ export async function validateAndIngestTrainUpdate(rawPayload) {
 
   return {
     ingestedEvent: savedEvent,
+    validatorEngine,
+    s3Archive,
     ...statusSnapshot,
   };
 }

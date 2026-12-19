@@ -1,0 +1,7 @@
+{
+  "name": "fogmode-sns-alert-dispatcher",
+  "version": "1.0.0",
+  "description": "AWS Lambda SNS Alert Dispatcher for F4 Hysteresis notifications",
+  "type": "module",
+  "main": "index.mjs"
+}

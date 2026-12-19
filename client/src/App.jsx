@@ -6,6 +6,7 @@ import TripEntryPage from './pages/TripEntryPage';
 import GroupTravelPage from './pages/GroupTravelPage';
 import ChaosPanelPage from './pages/ChaosPanelPage';
 import { api } from './services/api';
+import { captureCognitoHashToken } from './services/cognitoAuth';
 
 function App() {
   const [health, setHealth] = useState(null);
@@ -19,6 +20,7 @@ function App() {
   });
 
   useEffect(() => {
+    captureCognitoHashToken();
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
     window.addEventListener('online', handleOnline);

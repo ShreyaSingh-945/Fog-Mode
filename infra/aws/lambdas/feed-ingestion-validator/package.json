@@ -1,0 +1,7 @@
+{
+  "name": "fogmode-feed-ingest-validator",
+  "version": "1.0.0",
+  "description": "AWS Lambda F5 Feed Trust & Ghost-Update Validator (uses AWS SDK v3 bundled in Node.js 22 runtime)",
+  "type": "module",
+  "main": "index.mjs"
+}

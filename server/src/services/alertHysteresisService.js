@@ -1,6 +1,7 @@
 import AlertState from '../models/AlertState.js';
 import Journey from '../models/Journey.js';
 import { ApiError } from '../utils/ApiError.js';
+import { publishFogModeAlert } from './snsService.js';
 
 const COOLDOWN_MS = 120 * 1000; // 2-minute anti-flap cooldown window
 const STATE_RANK = { SAFE: 0, WATCH: 1, AT_RISK: 2, MISSED: 3 };
@@ -16,52 +17,10 @@ function classifyRawRiskState(riskScore, slackMinutes) {
 }
 
 /**
- * Dispatches notification to Amazon SNS when AWS_INTEGRATION_ENABLED=true,
- * or records a transparent local simulated SNS dispatch log when running offline/local.
+ * Dispatches notification through snsService (optional Lambda -> SNS, direct AWS SNS, or local simulation).
  */
-async function dispatchSnsNotification({ journey, fromState, toState, reason }) {
-  const awsEnabled = process.env.AWS_INTEGRATION_ENABLED === 'true';
-  const topicArn = process.env.AWS_SNS_TOPIC_ARN;
-
-  if (!awsEnabled || !topicArn) {
-    console.log(
-      `[F4-SNS-LOCAL] Simulated alert dispatch for journey ${journey._id}: ${fromState} -> ${toState} (${reason})`
-    );
-    return {
-      snsPublished: false,
-      mode: 'LOCAL_SIMULATED',
-      note: 'AWS_INTEGRATION_ENABLED=false; alert logged locally without external SNS call.',
-    };
-  }
-
-  // Optional live AWS SNS SDK call when Phase 9 AWS flags are enabled
-  try {
-    const { SNSClient, PublishCommand } = await import('@aws-sdk/client-sns');
-    const client = new SNSClient({ region: process.env.AWS_REGION || 'ap-south-1' });
-    const messagePayload = {
-      service: 'FOG_MODE_2.0',
-      journeyId: String(journey._id),
-      title: journey.title,
-      transition: `${fromState} -> ${toState}`,
-      reason,
-      timestamp: new Date().toISOString(),
-    };
-    await client.send(
-      new PublishCommand({
-        TopicArn: topicArn,
-        Subject: `Fog Mode Alert: ${toState} (${journey.leg1.trainNumber} -> ${journey.leg2.trainNumber})`,
-        Message: JSON.stringify(messagePayload, null, 2),
-      })
-    );
-    return { snsPublished: true, mode: 'AWS_SNS', note: `Published to ${topicArn}` };
-  } catch (err) {
-    console.warn(`[F4-SNS] SNS publish skipped/failed safely: ${err.message}`);
-    return {
-      snsPublished: false,
-      mode: 'SNS_FALLBACK',
-      note: `SNS fallback (${err.message})`,
-    };
-  }
+async function dispatchSnsNotification(args) {
+  return publishFogModeAlert(args);
 }
 
 /**

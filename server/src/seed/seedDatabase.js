@@ -101,12 +101,103 @@ export async function runSeed({ forceReset = true } = {}) {
     ],
   });
 
+  // Demo Journey 2: Lucknow branch solo commuter (fast walk, no elderly bottleneck)
+  const lucknowJourney = await Journey.create({
+    userId: users[0]._id,
+    title: 'New Delhi → Kanpur → Lucknow (Fast Solo Demo)',
+    leg1: {
+      trainNumber: '12560',
+      boardingStation: 'NDLS',
+      alightingStation: 'CNB',
+      coach: 'B2',
+      ticketClass: '3A',
+    },
+    leg2: {
+      trainNumber: '12180',
+      boardingStation: 'CNB',
+      destinationStation: 'LKO',
+    },
+    consequenceType: 'routine',
+  });
+
+  const soloGroup = await GroupProfile.create({
+    journeyId: lucknowJourney._id,
+    groupName: 'Solo Commuter',
+    members: [
+      { name: 'Riya Verma', walkSpeedFactor: 1.15, luggageCount: 0, mobilityFlag: 'NONE' },
+    ],
+    computedSlowestWalkMins: 4,
+    regroupOverheadMins: 0,
+  });
+  lucknowJourney.groupProfileId = soloGroup._id;
+  await lucknowJourney.save();
+
+  await AlertState.create({
+    journeyId: lucknowJourney._id,
+    currentState: 'SAFE',
+    history: [
+      {
+        fromState: 'SAFE',
+        toState: 'SAFE',
+        reason: 'Solo Lucknow corridor baseline created',
+        snsPublished: false,
+      },
+    ],
+  });
+
+  // Demo Journey 3: Rear coach + Unreserved (GN) ticket + Flight-link urgency (showcases F2, F9, F10)
+  const unreservedJourney = await Journey.create({
+    userId: users[0]._id,
+    title: 'New Delhi → Kanpur → Prayagraj (Rear Coach / GN Filter Demo)',
+    leg1: {
+      trainNumber: '12302',
+      boardingStation: 'NDLS',
+      alightingStation: 'CNB',
+      coach: 'S7',
+      ticketClass: 'GN',
+    },
+    leg2: {
+      trainNumber: '12418',
+      boardingStation: 'CNB',
+      destinationStation: 'PRYJ',
+    },
+    consequenceType: 'flight_link',
+  });
+
+  const familyGroupLarge = await GroupProfile.create({
+    journeyId: unreservedJourney._id,
+    groupName: 'Group of 4 with Heavy Luggage',
+    members: [
+      { name: 'Vikram', walkSpeedFactor: 1.0, luggageCount: 2, mobilityFlag: 'HEAVY_BAGS' },
+      { name: 'Meera', walkSpeedFactor: 0.9, luggageCount: 1, mobilityFlag: 'NONE' },
+      { name: 'Nana Ji', walkSpeedFactor: 0.55, luggageCount: 0, mobilityFlag: 'ELDERLY' },
+      { name: 'Kabir', walkSpeedFactor: 0.85, luggageCount: 1, mobilityFlag: 'CHILD' },
+    ],
+    computedSlowestWalkMins: 11,
+    regroupOverheadMins: 4,
+  });
+  unreservedJourney.groupProfileId = familyGroupLarge._id;
+  await unreservedJourney.save();
+
+  await AlertState.create({
+    journeyId: unreservedJourney._id,
+    currentState: 'SAFE',
+    history: [
+      {
+        fromState: 'SAFE',
+        toState: 'SAFE',
+        reason: 'Unreserved / high-urgency flight-link demo journey created',
+        snsPublished: false,
+      },
+    ],
+  });
+
   return {
     users: users.length,
     stations: stations.length,
     corridors: corridors.length,
     trains: trains.length,
-    journeys: 1,
+    journeys: 3,
   };
 }
 

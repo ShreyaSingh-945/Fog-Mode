@@ -2,6 +2,7 @@ import Journey from '../models/Journey.js';
 import Corridor from '../models/Corridor.js';
 import ChaosScenario from '../models/ChaosScenario.js';
 import { evaluateJourneyIntelligence } from './intelligenceOrchestrator.js';
+import { uploadOfflineBundleToS3 } from './s3Service.js';
 import { ApiError } from '../utils/ApiError.js';
 
 /**
@@ -36,7 +37,7 @@ export async function generateOfflineContingencyBundle(journeyId) {
   const top3Backups = (evaluation.modules?.f9Alternatives || []).slice(0, 3);
   const topEscapes = (evaluation.modules?.f13MultiModal || []).slice(0, 3);
 
-  return {
+  const bundle = {
     bundleVersion: '2.0',
     journeyId: String(journey._id),
     journeyTitle: journey.title,
@@ -70,4 +71,10 @@ export async function generateOfflineContingencyBundle(journeyId) {
       alertState: evaluation.modules?.f4Alerts || null,
     },
   };
+
+  // Phase 9: Persist offline contingency bundle to Amazon S3 when enabled
+  const s3Sync = await uploadOfflineBundleToS3(String(journey._id), bundle);
+  bundle.s3Sync = s3Sync;
+
+  return bundle;
 }
