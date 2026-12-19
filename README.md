@@ -1,7 +1,7 @@
 # FOG MODE 2.0
 
 A passenger-centric two-train connection decision assistant for uncertain delays, transfer constraints, group travel, backup options, and offline contingency planning.
-
+LIVE_LINK=https://fog-mode-4ug9h5.amplify.app/
 ## Important data honesty
 The included railway provider is simulated. The app does not claim live IRCTC/NTES data, live seat inventory, or guaranteed station walking/crowd measurements.
 
