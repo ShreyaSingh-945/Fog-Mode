@@ -43,7 +43,7 @@ export default function AdaptiveJourneyShell({
         <div className="flex items-center gap-2.5 flex-wrap">
           <Layers className="h-4 w-4 text-[#0B2C5F]" />
           <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-            F11 Adaptive UI Mode:
+            Adaptive journey mode:
           </span>
           <span
             className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${

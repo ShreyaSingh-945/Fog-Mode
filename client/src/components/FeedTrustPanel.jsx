@@ -14,7 +14,7 @@ const FRESHNESS_STYLES = {
   STALE: 'text-red-700',
 };
 
-export default function FeedTrustPanel({ trainNumber, label = 'Leg 1 Telemetry Trust', onUpdated }) {
+export default function FeedTrustPanel({ trainNumber, label = 'Incoming train Telemetry Trust', onUpdated }) {
   const [snapshot, setSnapshot] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -73,7 +73,7 @@ export default function FeedTrustPanel({ trainNumber, label = 'Leg 1 Telemetry T
           </div>
           <div>
             <h3 className="font-bold text-[#0B2C5F]">
-              F5 · Feed Trust &amp; Ghost-Update Detector ({label}: <span className="font-rail">{trainNumber}</span>)
+              Train Update Reliability ({label}: <span className="font-rail">{trainNumber}</span>)
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Mode: <strong className="text-[#F37021]">{snapshot?.dataMode || 'SIMULATED'}</strong> ·

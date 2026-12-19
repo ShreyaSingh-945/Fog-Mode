@@ -92,8 +92,8 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
             <p className="text-xs text-slate-700 tabular-nums flex items-center gap-1.5 flex-wrap">
               <Clock className="h-3.5 w-3.5 text-[#0B2C5F]" />
               <span>
-                Leg 1 Projected Arr: <strong className="font-rail">{leg1Summary.projectedArr}</strong> (Sched{' '}
-                {leg1Summary.scheduledArr}) · Leg 2 Projected Dep:{' '}
+                Incoming train arrival: <strong className="font-rail">{leg1Summary.projectedArr}</strong> (Sched{' '}
+                {leg1Summary.scheduledArr}) · Connecting train departure:{' '}
                 <strong className="font-rail">{leg2Summary.projectedDep}</strong> · Raw Gap:{' '}
                 <strong>{connectionDecision.rawGapMins}m</strong> − Transfer Buffer:{' '}
                 <strong>{connectionDecision.totalTransferMins}m</strong>
@@ -129,7 +129,7 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
 
       {/* 6 Explainable Intelligence Module Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {/* F7 Dwell Recovery */}
+        {/* Delay Recovery */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5 border-t-4 border-t-blue-600">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -137,7 +137,7 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
                 <TrendingDown className="h-4 w-4" />
               </div>
               <span className="text-xs font-extrabold uppercase text-[#0B2C5F]">
-                F7 · Dwell Recovery
+                Dwell Recovery
               </span>
             </div>
             <span className="text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-rail">
@@ -152,7 +152,7 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
           <p className="text-xs text-slate-500">{f7DelayRecovery.assumptionsNote}</p>
         </div>
 
-        {/* F1 Corridor Domino */}
+        {/* Shared Corridor Impact */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5 border-t-4 border-t-cyan-600">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -160,7 +160,7 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
                 <GitBranch className="h-4 w-4" />
               </div>
               <span className="text-xs font-extrabold uppercase text-[#0B2C5F]">
-                F1 · Corridor Domino
+                Corridor Domino
               </span>
             </div>
             <span className="text-xs font-bold px-2 py-0.5 rounded bg-cyan-50 text-cyan-800">
@@ -168,13 +168,13 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
             </span>
           </div>
           <p className="text-sm text-slate-700">
-            Corridor: <strong className="font-rail">{f1Corridor.corridorId}</strong> · Leg 2 impact:{' '}
+            Corridor: <strong className="font-rail">{f1Corridor.corridorId}</strong> · Connecting train impact:{' '}
             <strong>+{leg2Summary.corridorDominoDelayMins}m</strong>
           </p>
           <p className="text-xs text-slate-500">{f1Corridor.methodologyNote}</p>
         </div>
 
-        {/* F2 Coach Micro-Routing */}
+        {/* Coach-to-Exit Walking Guide */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5 border-t-4 border-t-emerald-600">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -182,7 +182,7 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
                 <Compass className="h-4 w-4" />
               </div>
               <span className="text-xs font-extrabold uppercase text-[#0B2C5F]">
-                F2 · Coach Routing
+                Coach Routing
               </span>
             </div>
             <span className="text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-rail">
@@ -193,7 +193,7 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
           <p className="text-xs text-slate-500">{f2CoachRouting.geometryNote}</p>
         </div>
 
-        {/* F3 Platform Volatility */}
+        {/* Platform Change Risk */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5 border-t-4 border-t-amber-500">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -201,7 +201,7 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
                 <Shuffle className="h-4 w-4" />
               </div>
               <span className="text-xs font-extrabold uppercase text-[#0B2C5F]">
-                F3 · Platform Volatility
+                Platform Volatility
               </span>
             </div>
             <span className="text-xs font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800">
@@ -215,7 +215,7 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
           <p className="text-xs text-slate-500">{f3PlatformVolatility.uncertaintyNote}</p>
         </div>
 
-        {/* F6 Station Congestion */}
+        {/* Station Congestion */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5 border-t-4 border-t-[#F37021]">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -223,7 +223,7 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
                 <Gauge className="h-4 w-4" />
               </div>
               <span className="text-xs font-extrabold uppercase text-[#0B2C5F]">
-                F6 · FOB Congestion
+                FOB Congestion
               </span>
             </div>
             <span className="text-xs font-bold px-2 py-0.5 rounded bg-orange-50 text-orange-800">
@@ -238,7 +238,7 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
           <p className="text-xs text-slate-500">{f6Congestion.disclaimer}</p>
         </div>
 
-        {/* F14 Group Transfer */}
+        {/* Group Transfer Time */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5 border-t-4 border-t-purple-600">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -246,7 +246,7 @@ export default function IntelligencePanel({ evaluation, evaluating, onReEvaluate
                 <Users className="h-4 w-4" />
               </div>
               <span className="text-xs font-extrabold uppercase text-[#0B2C5F]">
-                F14 · Group Transfer
+                Group Transfer
               </span>
             </div>
             <span className="text-xs font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-rail">

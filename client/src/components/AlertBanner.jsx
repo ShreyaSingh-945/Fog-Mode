@@ -28,7 +28,7 @@ export default function AlertBanner({ alertState, drawerOpen, onToggleDrawer }) 
         <Bell className="h-4 w-4 shrink-0" />
         <div className="flex items-center gap-2 flex-wrap">
           <span className={`text-[11px] font-extrabold uppercase px-2 py-0.5 rounded ${pill}`}>
-            F4 FSM: {alertState.currentState}
+            Alert status: {alertState.currentState}
           </span>
           <span className="font-medium">
             {alertState.reason || 'Hysteresis anti-flapping active.'}

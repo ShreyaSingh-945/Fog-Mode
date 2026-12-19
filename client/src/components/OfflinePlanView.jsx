@@ -27,7 +27,7 @@ export default function OfflinePlanView({
           </div>
           <div>
             <h3 className="font-bold text-[#0B2C5F] text-sm">
-              F8 · Dead-Zone Pre-Alerting &amp; Offline IndexedDB Contingency Bundle
+              Offline Contingency Plan
             </h3>
             <p className="text-xs text-slate-600 mt-0.5">
               {preAlert?.message ||

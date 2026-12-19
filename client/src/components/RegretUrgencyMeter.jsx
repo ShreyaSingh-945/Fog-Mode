@@ -46,7 +46,7 @@ export default function RegretUrgencyMeter({ regret, isOffline = false }) {
           <div className="h-8 w-8 rounded-lg bg-rose-50 border border-rose-100 flex items-center justify-center text-[#F37021]">
             <Flame className="h-4 w-4" />
           </div>
-          <h3 className="font-bold text-[#0B2C5F]">F10 · Asymmetric Regret Urgency Meter</h3>
+          <h3 className="font-bold text-[#0B2C5F]">Asymmetric Regret Urgency Meter</h3>
         </div>
         <div className="flex items-center gap-2">
           <span

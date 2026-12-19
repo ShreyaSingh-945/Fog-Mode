@@ -373,7 +373,7 @@ export default function DashboardPage({
           </span>
           <span className="inline-flex items-center gap-1.5 ml-auto bg-white/10 px-2.5 py-1 rounded-md">
             <Ticket className="h-3.5 w-3.5 text-[#FFB380]" />
-            Coach {activeJourney.leg1.coach} · Class {activeJourney.leg1.ticketClass}
+            Incoming train: Coach {activeJourney.leg1.coach} · Class {activeJourney.leg1.ticketClass}
           </span>
         </div>
       </div>
@@ -387,7 +387,7 @@ export default function DashboardPage({
             </div>
             <div>
               <span className="font-bold">Chaos Simulation Active:</span> Fog={chaos.fogLevel},
-              Extra Delay=+{chaos.leg1ExtraDelayMins}m, Crowd={chaos.crowdMultiplier}x
+              Incoming train delay: +{chaos.leg1ExtraDelayMins}m · Station crowd: {chaos.crowdMultiplier}x
               {chaos.injectGhostUpdate ? ', Ghost Update ON' : ''}
               {chaos.forcePlatformSwitch ? ', Platform Flip ON' : ''}
               {chaos.corridorDisruption ? ', Corridor Disruption ON' : ''}
@@ -448,12 +448,12 @@ export default function DashboardPage({
           <div className="space-y-5">
             {/* IRCTC Ticket-Style 2-Leg Journey Strip */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {/* Leg 1 Ticket Card */}
+              {/* Incoming train details */}
               <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
                 <div className="bg-[#EFF4FB] border-b border-slate-200 px-4 py-2 flex items-center justify-between">
                   <span className="text-xs font-extrabold uppercase tracking-wider text-[#0B2C5F] flex items-center gap-1.5">
                     <TrainFront className="h-3.5 w-3.5 text-[#F37021]" />
-                    Leg 1 · Incoming Train
+                    Incoming train · Incoming Train
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-[#0B2C5F]">
                     <Ticket className="h-3 w-3 text-[#F37021]" />
@@ -488,12 +488,12 @@ export default function DashboardPage({
                 </div>
               </div>
 
-              {/* Leg 2 Ticket Card */}
+              {/* Connecting train details */}
               <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
                 <div className="bg-[#EFF4FB] border-b border-slate-200 px-4 py-2 flex items-center justify-between">
                   <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
                     <Train className="h-3.5 w-3.5 text-emerald-700" />
-                    Leg 2 · Connecting Train
+                    Connecting train · Connecting Train
                   </span>
                   <span className="text-xs font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700 capitalize">
                     {activeJourney.consequenceType.replace('_', ' ')}
@@ -613,7 +613,7 @@ export default function DashboardPage({
             {activeMode === 'PLAN' && (
               <FeedTrustPanel
                 trainNumber={activeJourney.leg1.trainNumber}
-                label="Leg 1"
+                label="Incoming train"
                 onUpdated={() => runEvaluation(activeJourney._id)}
               />
             )}

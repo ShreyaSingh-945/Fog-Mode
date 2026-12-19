@@ -153,12 +153,12 @@ export default function TripEntryPage({ onCreated }) {
           />
         </div>
 
-        {/* Leg 1 */}
+        {/* Incoming train */}
         <div className="rounded-xl border border-slate-200 bg-[#F9FBFE] overflow-hidden">
           <div className="bg-[#EFF4FB] border-b border-slate-200 px-4 py-2.5 flex items-center gap-2">
             <TrainFront className="h-4 w-4 text-[#F37021]" />
             <h2 className="text-xs font-extrabold text-[#0B2C5F] uppercase tracking-wider">
-              Leg 1 · Incoming Train Details
+              Incoming Train Details
             </h2>
           </div>
           <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -214,7 +214,7 @@ export default function TripEntryPage({ onCreated }) {
             </div>
             <div>
               <label className="flex items-center gap-1 text-xs font-semibold text-slate-600 mb-1">
-                <Compass className="h-3.5 w-3.5 text-emerald-700" /> Your Coach (For F2 Routing)
+                <Compass className="h-3.5 w-3.5 text-emerald-700" /> Your Coach
               </label>
               <select
                 value={coach}
@@ -230,7 +230,7 @@ export default function TripEntryPage({ onCreated }) {
             </div>
             <div>
               <label className="flex items-center gap-1 text-xs font-semibold text-slate-600 mb-1">
-                <Ticket className="h-3.5 w-3.5 text-[#F37021]" /> Ticket Class (For F9 Filter)
+                <Ticket className="h-3.5 w-3.5 text-[#F37021]" /> Ticket Class
               </label>
               <select
                 value={ticketClass}
@@ -247,12 +247,12 @@ export default function TripEntryPage({ onCreated }) {
           </div>
         </div>
 
-        {/* Leg 2 */}
+        {/* Connecting train */}
         <div className="rounded-xl border border-slate-200 bg-[#F9FBFE] overflow-hidden">
           <div className="bg-[#EFF4FB] border-b border-slate-200 px-4 py-2.5 flex items-center gap-2">
             <Train className="h-4 w-4 text-emerald-700" />
             <h2 className="text-xs font-extrabold text-emerald-800 uppercase tracking-wider">
-              Leg 2 · Connecting Train from {alighting1}
+              Connecting train · Connecting Train from {alighting1}
             </h2>
           </div>
           <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -295,7 +295,7 @@ export default function TripEntryPage({ onCreated }) {
         <div>
           <label className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-600 mb-1.5">
             <Flame className="h-3.5 w-3.5 text-[#F37021]" />
-            Missed Connection Consequence (F10 Asymmetric Regret)
+            Missed Connection Consequence
           </label>
           <select
             value={consequenceType}

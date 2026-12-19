@@ -16,7 +16,7 @@ export default function EscapeHatchDrawer({ options = [], interchangeCode, desti
           </div>
           <div>
             <h3 className="font-bold text-[#0B2C5F] flex items-center gap-1.5">
-              F13 · Multi-Modal Escape Hatch Optimizer ({interchangeCode} → {destinationCode})
+              Multi-Modal Escape Hatch Optimizer ({interchangeCode} → {destinationCode})
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Compares Metro, Bus, and Cab door-to-door ETAs (interchange walk + frequency wait + fog factor).

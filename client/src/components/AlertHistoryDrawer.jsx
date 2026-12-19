@@ -59,7 +59,7 @@ export default function AlertHistoryDrawer({
           </div>
           <div>
             <h3 className="font-bold text-[#0B2C5F]">
-              F4 · Hysteresis State Machine, Cooldown &amp; Alert History
+              Alert Stability, Cooldown &amp; History
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Asymmetric enter/exit bands + 2m cooldown prevent alert storms when risk oscillates around thresholds.

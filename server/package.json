@@ -9,7 +9,9 @@
     "dev": "node --watch src/server.js",
     "seed": "node src/seed/seedDatabase.js",
     "aws:s3-sync": "node src/scripts/syncStaticDataToS3.js",
-    "aws:verify": "node src/scripts/verifyPhase9Aws.js"
+    "aws:verify": "node src/scripts/verifyPhase9Aws.js",
+    "check": "node scripts/check-syntax.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@aws-sdk/client-lambda": "^3.1194.0",

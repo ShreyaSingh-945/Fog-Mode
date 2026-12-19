@@ -115,7 +115,7 @@ export default function AlternativeOptionsList({
           </div>
           <div>
             <h3 className="font-bold text-[#0B2C5F]">
-              F9 &amp; F15 · Backup Rail Alternatives (Ticket Survival + Crowd-Load Balance)
+              Backup Travel Options
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Filters uneligible trains for class <strong className="text-[#0B2C5F]">{ticketClassFilter}</strong> and shifts demand away from congested backups.
@@ -131,7 +131,7 @@ export default function AlternativeOptionsList({
               disabled={busy || isOffline}
               onChange={(e) => handleTicketClassTest(e.target.value)}
               className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"
-              title="Test F9 boarding filter across ticket classes"
+              title="Test ticket eligibility across classes"
             >
               {['1A', '2A', '3A', 'CC', 'SL', '2S', 'GN'].map((cl) => (
                 <option key={cl} value={cl}>
@@ -148,7 +148,7 @@ export default function AlternativeOptionsList({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B2C5F] hover:bg-[#123C7D] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
           >
             <Users className="h-3.5 w-3.5" />
-            Simulate 50-User Crowd (F15)
+            Simulate 50-User Crowd
           </button>
 
           <button
@@ -254,7 +254,7 @@ export default function AlternativeOptionsList({
                   <div className="flex flex-wrap items-center justify-between text-[11px] gap-2">
                     <span className={`inline-flex items-center gap-1 font-bold ${LOAD_STYLES[alt.loadStatus || 'BALANCED']}`}>
                       <BarChart3 className="h-3.5 w-3.5" />
-                      F15 Load: {alt.simulatedAssignedUsers ?? 0}/{alt.assumedCapacity ?? 120} users ({alt.loadPct ?? 0}%)
+                      Estimated demand: {alt.simulatedAssignedUsers ?? 0}/{alt.assumedCapacity ?? 120} users ({alt.loadPct ?? 0}%)
                     </span>
                     <span className="text-slate-500">{alt.loadBalanceReason}</span>
                   </div>

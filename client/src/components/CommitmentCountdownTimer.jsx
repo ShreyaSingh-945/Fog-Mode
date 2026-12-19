@@ -58,7 +58,7 @@ export default function CommitmentCountdownTimer({ commitment, compact = false, 
             }`}
           >
             <Clock className={`h-4 w-4 ${dark ? 'text-amber-300' : 'text-[#F37021]'}`} />
-            F12 · Commitment-Point Countdown ({active.optionName})
+            Commitment-Point Countdown ({active.optionName})
           </span>
           <p className={`text-xs mt-0.5 ${dark ? 'text-slate-200' : 'text-slate-600'}`}>
             {active.formulaNote}
@@ -106,7 +106,7 @@ export default function CommitmentCountdownTimer({ commitment, compact = false, 
       {!compact && primary && backup && primary.optionId !== backup.optionId && (
         <div className="flex flex-wrap gap-3 text-[11px] text-slate-700 pt-2 border-t border-slate-200/80">
           <span>
-            Leg 2 Deadline: <strong>{primary.deadlineTime}</strong> ({primary.displayText})
+            Decision deadline: <strong>{primary.deadlineTime}</strong> ({primary.displayText})
           </span>
           <span>
             Top Backup Deadline: <strong>{backup.deadlineTime}</strong> ({backup.displayText})

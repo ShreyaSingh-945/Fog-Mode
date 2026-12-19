@@ -118,7 +118,7 @@ export default function GroupTravelPage({ selectedJourneyId }) {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold">
-              Companion &amp; Group-Transfer Synchronizer (F14)
+              Companion &amp; Group-Transfer Synchronizer
             </h1>
             <p className="text-xs sm:text-sm text-blue-100 mt-1">
               Transfer time is governed by your slowest companion + luggage + regrouping overhead.

@@ -82,10 +82,10 @@ export default function ChaosPanelPage() {
   }
 
   const toggleSwitches = [
-    { key: 'corridorDisruption', label: 'Corridor Domino Disruption (F1)', icon: GitBranch },
-    { key: 'injectGhostUpdate', label: 'Inject Impossible Ghost Update (F5)', icon: ShieldAlert },
-    { key: 'forcePlatformSwitch', label: 'Force Last-Minute Platform Switch (F3)', icon: Shuffle },
-    { key: 'deadZoneActive', label: 'Simulate Cellular Dead-Zone (F8)', icon: RadioTower },
+    { key: 'corridorDisruption', label: 'Corridor Domino Disruption', icon: GitBranch },
+    { key: 'injectGhostUpdate', label: 'Inject Impossible Ghost Update', icon: ShieldAlert },
+    { key: 'forcePlatformSwitch', label: 'Force Last-Minute Platform Switch', icon: Shuffle },
+    { key: 'deadZoneActive', label: 'Simulate Cellular Dead-Zone', icon: RadioTower },
   ];
 
   return (
@@ -97,7 +97,7 @@ export default function ChaosPanelPage() {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold">
-              Judge &amp; Admin Chaos Control Panel
+              Admin Simulation Controls
             </h1>
             <p className="text-xs sm:text-sm text-blue-100 mt-1">
               Controlled simulation switches for fog delays, ghost feeds, platform volatility, FOB
@@ -156,7 +156,7 @@ export default function ChaosPanelPage() {
             onClick={() =>
               applyChaos(
                 { ...state, injectGhostUpdate: true },
-                'Applied: Ghost Update Injection Enabled (F5)'
+                'Applied: Ghost Update Injection Enabled'
               )
             }
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold cursor-pointer"
@@ -182,13 +182,13 @@ export default function ChaosPanelPage() {
             onClick={() =>
               applyChaos(
                 { ...state, deadZoneActive: true },
-                'Applied: Cellular Dead-Zone Blackout (F8 CACHED Mode)'
+                'Applied: Cellular Dead-Zone Blackout'
               )
             }
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer"
           >
             <RadioTower className="h-3.5 w-3.5" />
-            Simulate Dead-Zone (F8)
+            Simulate Dead-Zone
           </button>
         </div>
       </div>
@@ -215,7 +215,7 @@ export default function ChaosPanelPage() {
           <div>
             <label className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-600 mb-1.5">
               <Clock className="h-3.5 w-3.5 text-[#F37021]" />
-              Leg 1 Simulated Extra Delay: <span className="font-rail">{state.leg1ExtraDelayMins}m</span>
+              Incoming train simulated extra delay: <span className="font-rail">{state.leg1ExtraDelayMins}m</span>
             </label>
             <input
               type="range"
@@ -233,7 +233,7 @@ export default function ChaosPanelPage() {
           <div>
             <label className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-600 mb-1.5">
               <Gauge className="h-3.5 w-3.5 text-[#F37021]" />
-              Station FOB Crowd Multiplier (F6): <span className="font-rail">{state.crowdMultiplier}x</span>
+              Station FOB Crowd Multiplier: <span className="font-rail">{state.crowdMultiplier}x</span>
             </label>
             <input
               type="range"
