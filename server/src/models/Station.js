@@ -39,6 +39,8 @@ const stationSchema = new mongoose.Schema(
     platformVolatilityScore: { type: Number, min: 0, max: 100, default: 25 },
     fobCapacityPerMin: { type: Number, default: 45 },
     crowdBaseline: { type: Number, min: 0.5, max: 2.5, default: 1.0 },
+    latitude: { type: Number, default: null },
+    longitude: { type: Number, default: null },
     modalLinks: { type: [modalLinkSchema], default: [] },
     dataDisclaimer: {
       type: String,

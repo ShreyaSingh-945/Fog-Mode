@@ -146,6 +146,7 @@ test('fetchLiveTrainStatus normalizes RailRadar payload, reads rate limits, and 
   const mismatched = mapLiveStatusToIngestPayload(trainFixture, {
     ...first,
     stationCode: 'HWH',
+    distanceKm: 1450,
   });
   assert.equal(mismatched.matchedLocalStop, false);
   assert.equal(mismatched.payload, null);
@@ -342,4 +343,75 @@ test('normalizeRailRadarSchedule handles real RailRadar nested train and station
   assert.equal(train.stops[2].distanceKm, 758);
   assert.equal(stationMetaMap.BNRS.name, 'Banaras');
   assert.equal(stationMetaMap.BNRS.lat, 25.29926);
+});
+
+test('mapLiveStatusToIngestPayload accepts real-time passing stations within route distance', () => {
+  const trainFixture = {
+    trainNumber: '12302',
+    stops: [
+      { stationCode: 'NDLS', sequence: 1, distanceKm: 0, defaultPlatform: '16' },
+      { stationCode: 'CNB', sequence: 2, distanceKm: 440.4, defaultPlatform: '1' },
+    ],
+  };
+
+  const passing = mapLiveStatusToIngestPayload(trainFixture, {
+    ok: true,
+    stationCode: 'ETW',
+    stationSequence: 47,
+    distanceKm: 302.21,
+    reportedDelayMins: 14,
+    reportedPlatform: null,
+    eventTimestamp: '2026-12-20T14:46:10.000Z',
+  });
+
+  assert.equal(passing.matchedLocalStop, true);
+  assert.equal(passing.isPassingStation, true);
+  assert.equal(passing.payload.stationCode, 'ETW');
+  assert.equal(passing.payload.distanceKm, 302.21);
+  assert.equal(passing.payload.isPassingStation, true);
+
+  const outOfRange = mapLiveStatusToIngestPayload(trainFixture, {
+    ok: true,
+    stationCode: 'ZZZ',
+    stationSequence: 99,
+    distanceKm: 900,
+    reportedDelayMins: 5,
+    eventTimestamp: '2026-12-20T14:46:10.000Z',
+  });
+
+  assert.equal(outOfRange.matchedLocalStop, false);
+});
+
+test('fetchStationWeather accepts direct RailRadar lat/lng without geocoding', async () => {
+  clearWeatherCache();
+  let capturedUrl = '';
+  const mockFetch = async (url) => {
+    capturedUrl = String(url);
+    return {
+      ok: true,
+      json: async () => ({
+        current: {
+          time: '2026-12-20T21:00',
+          temperature_2m: 15.2,
+          relative_humidity_2m: 78,
+          visibility: 6500,
+          weather_code: 1,
+          wind_speed_10m: 8.1,
+        },
+      }),
+    };
+  };
+
+  const weather = await fetchStationWeather('BNRS', {
+    stationName: 'Banaras',
+    latitude: 25.29926,
+    longitude: 82.97177,
+    fetchImpl: mockFetch,
+    forceRefresh: true,
+  });
+
+  assert.equal(weather.ok, true);
+  assert.equal(weather.fogLevel, 'NONE');
+  assert.ok(capturedUrl.includes('latitude=25.29926'));
+  assert.ok(capturedUrl.includes('longitude=82.97177'));
 });

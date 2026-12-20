@@ -52,19 +52,41 @@ export async function importTrainFromRailRadar(trainNumber, options = {}) {
     { upsert: true, new: true, runValidators: true }
   ).lean();
 
-  // Ensure every stop's station exists in MongoDB (never overwriting curated stations)
+  // Ensure every stop's station exists in MongoDB with real RailRadar lat/lng
+  // (never overwriting curated FOB/crowd/modal geometry on existing stations)
   const stopCodes = Object.keys(stationMetaMap);
   const existingStations = await Station.find(
     { code: { $in: stopCodes } },
-    { code: 1 }
+    { code: 1, latitude: 1, longitude: 1 }
   ).lean();
-  const existingCodes = new Set(existingStations.map((s) => s.code));
+  const existingMap = new Map(existingStations.map((s) => [s.code, s]));
 
-  const newStationDocs = stopCodes
-    .filter((code) => !existingCodes.has(code))
-    .map((code) => ({
+  const coordUpdates = [];
+  const newStationDocs = [];
+
+  for (const code of stopCodes) {
+    const meta = stationMetaMap[code];
+    const existing = existingMap.get(code);
+
+    if (existing) {
+      if (
+        meta.lat !== null &&
+        meta.lng !== null &&
+        (existing.latitude === null || existing.latitude === undefined || existing.longitude === null || existing.longitude === undefined)
+      ) {
+        coordUpdates.push({
+          updateOne: {
+            filter: { code },
+            update: { $set: { latitude: meta.lat, longitude: meta.lng } },
+          },
+        });
+      }
+      continue;
+    }
+
+    newStationDocs.push({
       code,
-      name: stationMetaMap[code].name || code,
+      name: meta.name || code,
       totalPlatforms: 6,
       platformLengthMeters: 550,
       footbridges: [
@@ -79,10 +101,17 @@ export async function importTrainFromRailRadar(trainNumber, options = {}) {
       platformVolatilityScore: 30,
       fobCapacityPerMin: 45,
       crowdBaseline: 1.0,
+      latitude: meta.lat ?? null,
+      longitude: meta.lng ?? null,
       modalLinks: [],
       dataDisclaimer:
-        'Default station geometry created automatically for live RailRadar train import (not official IR survey data)',
-    }));
+        'Station created from live RailRadar coordinates with default platform/FOB estimates (not official IR survey data)',
+    });
+  }
+
+  if (coordUpdates.length > 0) {
+    await Station.bulkWrite(coordUpdates).catch(() => {});
+  }
 
   if (newStationDocs.length > 0) {
     await Station.insertMany(newStationDocs, { ordered: false }).catch(() => {

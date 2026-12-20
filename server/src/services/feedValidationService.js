@@ -76,9 +76,18 @@ export async function validateAndIngestTrainUpdate(rawPayload) {
   const quarantineReasons = [];
   const reviewReasons = [];
 
-  // 1. Timetable & station membership check
-  if (!stop) {
+  // 1. Timetable & station membership check (allow live passing stations within route distance)
+  const isLivePassingStation =
+    source === 'RAILRADAR_LIVE' && Boolean(rawPayload.isPassingStation);
+  if (!stop && !isLivePassingStation) {
     quarantineReasons.push(`Station ${stationCode} is not on train ${trainNumber} timetable`);
+  } else if (!stop && isLivePassingStation) {
+    const maxRouteKm = Math.max(...(train.stops || []).map((s) => Number(s.distanceKm || 0)), 0);
+    if (!Number.isFinite(distanceKm) || distanceKm < 0 || (maxRouteKm > 0 && distanceKm > maxRouteKm + 25)) {
+      quarantineReasons.push(
+        `Passing station ${stationCode} distance (${distanceKm} km) exceeds route range (0-${maxRouteKm} km)`
+      );
+    }
   }
 
   // 2. Duplicate detection
@@ -110,8 +119,8 @@ export async function validateAndIngestTrainUpdate(rawPayload) {
       );
     }
 
-    // 6. Station sequence regression check
-    if (stationSequence > 0 && stationSequence < latestTrusted.stationSequence) {
+    // 6. Station sequence regression check (relaxed for live passing updates checked by distanceKm)
+    if (!isLivePassingStation && stationSequence > 0 && stationSequence < latestTrusted.stationSequence) {
       quarantineReasons.push(
         `Backward station sequence (${stationCode} seq ${stationSequence} < trusted seq ${latestTrusted.stationSequence})`
       );

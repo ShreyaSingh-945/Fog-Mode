@@ -45,6 +45,12 @@ const journeySchema = new mongoose.Schema(
       enum: ['AUTO', 'PLAN', 'PREPARE', 'SPRINT'],
       default: 'AUTO',
     },
+    dataSource: {
+      type: String,
+      enum: ['LIVE', 'SIMULATED'],
+      default: 'SIMULATED',
+      index: true,
+    },
     latestEvaluation: {
       type: mongoose.Schema.Types.Mixed,
       default: null,

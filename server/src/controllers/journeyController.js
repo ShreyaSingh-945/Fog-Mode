@@ -7,7 +7,11 @@ import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const listJourneys = asyncHandler(async (req, res) => {
-  const journeys = await Journey.find()
+  const filter = {};
+  if (String(req.query.liveOnly || '').toLowerCase() === 'true') {
+    filter.dataSource = 'LIVE';
+  }
+  const journeys = await Journey.find(filter)
     .populate('groupProfileId')
     .sort({ createdAt: -1 })
     .lean();
@@ -70,6 +74,10 @@ export const createJourney = asyncHandler(async (req, res) => {
     );
   }
 
+  const isLiveJourney =
+    train1.dataSourceLabel === 'RAILRADAR_LIVE' &&
+    train2.dataSourceLabel === 'RAILRADAR_LIVE';
+
   const journey = await Journey.create({
     title:
       title ||
@@ -88,6 +96,7 @@ export const createJourney = asyncHandler(async (req, res) => {
     },
     consequenceType: consequenceType || 'routine',
     uiModeOverride: uiModeOverride || 'AUTO',
+    dataSource: isLiveJourney ? 'LIVE' : 'SIMULATED',
   });
 
   await AlertState.create({

@@ -17,6 +17,7 @@ import {
   Ticket,
   Train,
   TrainFront,
+  Trash2,
   UserCheck,
   Users,
   Wind,
@@ -158,9 +159,10 @@ export default function DashboardPage({
     }
 
     try {
+      const liveOnly = health?.dataMode === 'LIVE';
       const [jRes, tRes, cRes] = await Promise.all([
-        api.getJourneys(),
-        api.getTrains(),
+        api.getJourneys({ liveOnly }),
+        api.getTrains({ liveOnly }),
         api.getChaosState(),
       ]);
 
@@ -201,7 +203,7 @@ export default function DashboardPage({
 
   useEffect(() => {
     loadDashboardData();
-  }, [isOnline]);
+  }, [isOnline, health?.dataMode]);
 
   useEffect(() => {
     if (!isOnline || chaos?.deadZoneActive) return undefined;
@@ -242,6 +244,7 @@ export default function DashboardPage({
   );
 
   const chaosActive =
+    Boolean(evaluation?.chaosApplied ?? true) &&
     chaos &&
     (chaos.fogLevel !== 'NONE' ||
       chaos.leg1ExtraDelayMins > 0 ||
@@ -250,6 +253,26 @@ export default function DashboardPage({
       chaos.forcePlatformSwitch ||
       chaos.crowdMultiplier > 1 ||
       chaos.deadZoneActive);
+
+  async function handleDeleteActiveJourney() {
+    const active = journeys.find((j) => j._id === selectedJourneyId) || journeys[0];
+    if (!active || !navigator.onLine) return;
+    if (!window.confirm(`Delete journey "${active.title}"?`)) return;
+    try {
+      await api.deleteJourney(active._id);
+      const remaining = journeys.filter((j) => j._id !== active._id);
+      setJourneys(remaining);
+      const nextId = remaining[0]?._id || '';
+      onSelectJourney(nextId);
+      if (nextId) {
+        await runEvaluation(nextId);
+      } else {
+        setEvaluation(null);
+      }
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   async function handleSyncLiveTrains() {
     const active = journeys.find((j) => j._id === selectedJourneyId) || journeys[0];
@@ -314,17 +337,20 @@ export default function DashboardPage({
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-10 text-center space-y-4 shadow-sm">
         <Train className="h-10 w-10 text-[#0B2C5F] mx-auto" />
-        <h2 className="text-xl font-bold text-[#0B2C5F]">No Saved Journeys Yet</h2>
+        <h2 className="text-xl font-bold text-[#0B2C5F]">
+          {health?.dataMode === 'LIVE' ? 'No Live Journeys Planned Yet' : 'No Saved Journeys Yet'}
+        </h2>
         <p className="text-sm text-slate-600 max-w-md mx-auto">
-          Plan a 2-leg train trip to monitor transfer slack, platform volatility, and fallback
-          survival options.
+          {health?.dataMode === 'LIVE'
+            ? 'Search any two stations in India via RailRadar and plan your real 2-leg connection with live delays and Open-Meteo fog tracking.'
+            : 'Plan a 2-leg train trip to monitor transfer slack, platform volatility, and fallback survival options.'}
         </p>
         <Link
           to="/trip/new"
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#F37021] hover:bg-[#DF6116] text-white text-sm font-bold"
         >
           <PlusCircle className="h-4 w-4" />
-          Plan First Trip
+          {health?.dataMode === 'LIVE' ? 'Plan First Live Trip' : 'Plan First Trip'}
         </Link>
       </div>
     );
@@ -384,6 +410,15 @@ export default function DashboardPage({
             >
               <RefreshCw className="h-4 w-4" />
               Refresh
+            </button>
+
+            <button
+              onClick={handleDeleteActiveJourney}
+              disabled={!isOnline}
+              title="Delete this journey"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-300/40 bg-red-500/20 hover:bg-red-500/35 px-3 py-2 text-sm font-semibold text-red-100 cursor-pointer disabled:opacity-50"
+            >
+              <Trash2 className="h-4 w-4" />
             </button>
 
             <Link

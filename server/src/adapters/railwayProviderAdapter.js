@@ -747,44 +747,75 @@ export async function fetchLiveTrainStatus(trainNumber, options = {}) {
 }
 
 /**
- * Maps a normalized RailRadar response to our internal feed ingestion payload
- * when the live station exists on the train's configured local timetable.
+ * Maps a normalized RailRadar response to our internal feed ingestion payload.
+ * Accepts both scheduled halting stops AND live passing stations within the train's route distance.
  */
 export function mapLiveStatusToIngestPayload(train, liveStatus) {
   if (!liveStatus?.ok || !liveStatus.stationCode) {
     return {
       matchedLocalStop: false,
+      isPassingStation: false,
       reason: 'Live response missing stationCode',
       payload: null,
     };
   }
 
-  const stop = (train?.stops || []).find(
+  const stops = [...(train?.stops || [])].sort((a, b) => a.distanceKm - b.distanceKm);
+  const stop = stops.find(
     (s) => String(s.stationCode).toUpperCase() === String(liveStatus.stationCode).toUpperCase()
   );
 
-  if (!stop) {
+  if (stop) {
     return {
-      matchedLocalStop: false,
-      reason: `Live station ${liveStatus.stationCode} is not in train ${train?.trainNumber}'s configured local timetable`,
-      payload: null,
+      matchedLocalStop: true,
+      isPassingStation: false,
+      reason: null,
+      payload: {
+        trainNumber: train.trainNumber,
+        stationCode: stop.stationCode,
+        stationSequence: stop.sequence,
+        distanceKm: stop.distanceKm,
+        reportedDelayMins: liveStatus.reportedDelayMins,
+        reportedPlatform: liveStatus.reportedPlatform || stop.defaultPlatform || '1',
+        eventTimestamp: liveStatus.eventTimestamp,
+        source: 'RAILRADAR_LIVE',
+        dataMode: 'LIVE',
+      },
+    };
+  }
+
+  // Handle real-time passing (non-halt) stations using distance along the route
+  const maxRouteKm = stops.length > 0 ? Number(stops[stops.length - 1].distanceKm || 0) : 0;
+  const liveKm = Number(liveStatus.distanceKm);
+  if (Number.isFinite(liveKm) && liveKm >= 0 && (maxRouteKm <= 0 || liveKm <= maxRouteKm + 25)) {
+    const inferredStopIdx = stops.findIndex((s) => Number(s.distanceKm) > liveKm);
+    const prevStop = inferredStopIdx > 0 ? stops[inferredStopIdx - 1] : stops[0];
+    const mappedSequence = prevStop ? Number(prevStop.sequence) : Number(liveStatus.stationSequence || 1);
+
+    return {
+      matchedLocalStop: true,
+      isPassingStation: true,
+      reason: null,
+      payload: {
+        trainNumber: train.trainNumber,
+        stationCode: liveStatus.stationCode,
+        stationSequence: mappedSequence,
+        distanceKm: liveKm,
+        reportedDelayMins: liveStatus.reportedDelayMins,
+        reportedPlatform: liveStatus.reportedPlatform || prevStop?.defaultPlatform || 'TBD',
+        eventTimestamp: liveStatus.eventTimestamp,
+        source: 'RAILRADAR_LIVE',
+        dataMode: 'LIVE',
+        isPassingStation: true,
+      },
     };
   }
 
   return {
-    matchedLocalStop: true,
-    reason: null,
-    payload: {
-      trainNumber: train.trainNumber,
-      stationCode: stop.stationCode,
-      stationSequence: stop.sequence,
-      distanceKm: stop.distanceKm,
-      reportedDelayMins: liveStatus.reportedDelayMins,
-      reportedPlatform: liveStatus.reportedPlatform || stop.defaultPlatform || '1',
-      eventTimestamp: liveStatus.eventTimestamp,
-      source: 'RAILRADAR_LIVE',
-      dataMode: 'LIVE',
-    },
+    matchedLocalStop: false,
+    isPassingStation: false,
+    reason: `Live station ${liveStatus.stationCode} (${liveStatus.distanceKm ?? '?'} km) is outside train ${train?.trainNumber}'s route range (0-${maxRouteKm} km)`,
+    payload: null,
   };
 }
 

@@ -24,6 +24,7 @@ const DEFAULT_CHAOS = {
   crowdMultiplier: 1.0,
   deadZoneActive: false,
   staleMinutesOverride: 0,
+  applyToLiveJourneys: false,
 };
 
 export default function ChaosPanelPage() {
@@ -125,6 +126,37 @@ export default function ChaosPanelPage() {
           {feedback}
         </div>
       )}
+
+      {/* Live Isolation Guard */}
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+            Live Journey Isolation
+          </p>
+          <p className="text-xs text-emerald-800 mt-0.5">
+            By default, Chaos Simulator flags do <strong>not</strong> alter live RailRadar +
+            Open-Meteo journeys. Enable only if you want to stress-test live trips.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            applyChaos(
+              { applyToLiveJourneys: !state.applyToLiveJourneys },
+              !state.applyToLiveJourneys
+                ? 'Chaos overrides will now apply to LIVE journeys (stress-test mode)'
+                : 'LIVE journeys isolated from Chaos overrides (pure live data)'
+            )
+          }
+          className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer border transition ${
+            state.applyToLiveJourneys
+              ? 'bg-[#F37021] border-[#F37021] text-white'
+              : 'bg-white border-emerald-400 text-emerald-800 hover:bg-emerald-100'
+          }`}
+        >
+          {state.applyToLiveJourneys ? 'Applied to LIVE (Stress Test)' : 'Isolated from LIVE (Pure Data)'}
+        </button>
+      </div>
 
       {/* Quick Presets */}
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">

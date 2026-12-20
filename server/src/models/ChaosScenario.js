@@ -11,6 +11,7 @@ const chaosScenarioSchema = new mongoose.Schema(
     crowdMultiplier: { type: Number, min: 1.0, max: 2.5, default: 1.0 },
     deadZoneActive: { type: Boolean, default: false },
     staleMinutesOverride: { type: Number, min: 0, max: 180, default: 0 },
+    applyToLiveJourneys: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

@@ -19,6 +19,7 @@ export const triggerChaos = asyncHandler(async (req, res) => {
     'crowdMultiplier',
     'deadZoneActive',
     'staleMinutesOverride',
+    'applyToLiveJourneys',
   ];
 
   const updates = {};
@@ -54,6 +55,7 @@ export const resetChaos = asyncHandler(async (req, res) => {
         crowdMultiplier: 1.0,
         deadZoneActive: false,
         staleMinutesOverride: 0,
+        applyToLiveJourneys: false,
       },
     },
     { upsert: true, new: true }

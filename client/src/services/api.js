@@ -87,7 +87,12 @@ export const api = {
   getStationWeather: (stationCode, refresh = false) =>
     request(`/weather/${encodeURIComponent(stationCode)}${refresh ? '?refresh=true' : ''}`),
 
-  getJourneys: () => request('/journeys'),
+  getJourneys: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.liveOnly) query.set('liveOnly', 'true');
+    const qs = query.toString();
+    return request(`/journeys${qs ? `?${qs}` : ''}`);
+  },
   getJourney: (id) => request(`/journeys/${id}`),
   createJourney: (payload) =>
     request('/journeys', { method: 'POST', body: JSON.stringify(payload) }),

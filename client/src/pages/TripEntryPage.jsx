@@ -38,10 +38,13 @@ export default function TripEntryPage({ health, onCreated }) {
   const [rateLimit, setRateLimit] = useState(health?.integrations?.railway?.rateLimit || null);
 
   // Live search state
-  const [searchMode, setSearchMode] = useState('query'); // 'query' | 'between'
+  const [searchMode, setSearchMode] = useState('between'); // 'query' | 'between'
   const [searchQuery, setSearchQuery] = useState('');
   const [fromStation, setFromStation] = useState('NDLS');
   const [toStation, setToStation] = useState('CNB');
+  const [stationPickTarget, setStationPickTarget] = useState(null); // 'from' | 'to' | null
+  const [stationSuggestions, setStationSuggestions] = useState([]);
+  const [searchingStations, setSearchingStations] = useState(false);
   const [travelDate, setTravelDate] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState([]);
@@ -176,7 +179,40 @@ export default function TripEntryPage({ health, onCreated }) {
     }
   }
 
-  async function handleImportAndAssign(trainNumber, targetLeg) {
+  async function handleLookupStation(target, queryText) {
+    const q = String(queryText || '').trim();
+    if (!q || q.length < 2) {
+      setError('Type at least 2 letters of a city or station name to look up its code.');
+      return;
+    }
+    setStationPickTarget(target);
+    setSearchingStations(true);
+    setError('');
+    try {
+      const res = await api.searchLiveStations(q, 8);
+      if (res.rateLimit) setRateLimit(res.rateLimit);
+      setStationSuggestions(res.stations || []);
+      if ((res.stations || []).length === 0) {
+        setInfoMsg(`No stations found matching "${q}".`);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSearchingStations(false);
+    }
+  }
+
+  function handleSelectStationSuggestion(st) {
+    if (stationPickTarget === 'from') {
+      setFromStation(st.code);
+    } else if (stationPickTarget === 'to') {
+      setToStation(st.code);
+    }
+    setStationSuggestions([]);
+    setStationPickTarget(null);
+  }
+
+  async function handleImportAndAssign(trainNumber, targetLeg, metaFromSearch = null) {
     setImportingTrainNo(`${trainNumber}-${targetLeg}`);
     setError('');
     setInfoMsg('');
@@ -189,8 +225,17 @@ export default function TripEntryPage({ health, onCreated }) {
       upsertLocalTrain(doc);
       if (targetLeg === 1) {
         applyTrainToLeg1(doc);
+        if (metaFromSearch?.from && doc.stops?.some((s) => s.stationCode === metaFromSearch.from)) {
+          setBoarding1(metaFromSearch.from);
+        }
+        if (metaFromSearch?.to && doc.stops?.some((s) => s.stationCode === metaFromSearch.to)) {
+          setAlighting1(metaFromSearch.to);
+        }
       } else {
-        applyTrainToLeg2(doc, alighting1);
+        applyTrainToLeg2(doc, metaFromSearch?.from || alighting1);
+        if (metaFromSearch?.to && doc.stops?.some((s) => s.stationCode === metaFromSearch.to)) {
+          setDestination2(metaFromSearch.to);
+        }
       }
 
       const stopCount = doc.stops?.length || 0;
@@ -353,20 +398,42 @@ export default function TripEntryPage({ health, onCreated }) {
             />
           ) : (
             <>
-              <input
-                type="text"
-                value={fromStation}
-                onChange={(e) => setFromStation(e.target.value.toUpperCase())}
-                placeholder="From (e.g., NDLS)"
-                className="w-32 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-rail font-bold uppercase text-slate-900 focus:outline-none focus:border-[#0B2C5F] focus:bg-white"
-              />
-              <input
-                type="text"
-                value={toStation}
-                onChange={(e) => setToStation(e.target.value.toUpperCase())}
-                placeholder="To (e.g., CNB)"
-                className="w-32 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-rail font-bold uppercase text-slate-900 focus:outline-none focus:border-[#0B2C5F] focus:bg-white"
-              />
+              <div className="flex items-center gap-1">
+                <input
+                  type="text"
+                  value={fromStation}
+                  onChange={(e) => setFromStation(e.target.value.toUpperCase())}
+                  placeholder="From (city or code)"
+                  className="w-36 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-rail font-bold uppercase text-slate-900 focus:outline-none focus:border-[#0B2C5F] focus:bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleLookupStation('from', fromStation)}
+                  disabled={searchingStations}
+                  title="Lookup station code by city/name"
+                  className="rounded-lg border border-slate-300 bg-white hover:bg-slate-100 px-2.5 py-2.5 text-xs font-bold text-[#0B2C5F] cursor-pointer"
+                >
+                  Find
+                </button>
+              </div>
+              <div className="flex items-center gap-1">
+                <input
+                  type="text"
+                  value={toStation}
+                  onChange={(e) => setToStation(e.target.value.toUpperCase())}
+                  placeholder="To (city or code)"
+                  className="w-36 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-rail font-bold uppercase text-slate-900 focus:outline-none focus:border-[#0B2C5F] focus:bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleLookupStation('to', toStation)}
+                  disabled={searchingStations}
+                  title="Lookup station code by city/name"
+                  className="rounded-lg border border-slate-300 bg-white hover:bg-slate-100 px-2.5 py-2.5 text-xs font-bold text-[#0B2C5F] cursor-pointer"
+                >
+                  Find
+                </button>
+              </div>
               <input
                 type="date"
                 value={travelDate}
@@ -385,6 +452,37 @@ export default function TripEntryPage({ health, onCreated }) {
             {searching ? 'Searching...' : 'Search Live Trains'}
           </button>
         </form>
+
+        {stationSuggestions.length > 0 && (
+          <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold text-[#0B2C5F]">
+              <span>Pick {stationPickTarget === 'from' ? 'From' : 'To'} station:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setStationSuggestions([]);
+                  setStationPickTarget(null);
+                }}
+                className="text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {stationSuggestions.map((st) => (
+                <button
+                  key={st.code}
+                  type="button"
+                  onClick={() => handleSelectStationSuggestion(st)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-white hover:bg-[#0B2C5F] hover:text-white px-3 py-1.5 text-xs font-semibold text-[#0B2C5F] cursor-pointer transition"
+                >
+                  <span className="font-rail font-extrabold">{st.code}</span>
+                  <span>{st.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {searchResults.length > 0 && (
           <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-200 max-h-80 overflow-y-auto">
@@ -435,7 +533,7 @@ export default function TripEntryPage({ health, onCreated }) {
                     <button
                       type="button"
                       disabled={Boolean(importingTrainNo)}
-                      onClick={() => handleImportAndAssign(item.trainNumber, 1)}
+                      onClick={() => handleImportAndAssign(item.trainNumber, 1, item)}
                       className="inline-flex items-center gap-1 rounded-lg border border-[#0B2C5F] bg-[#EFF4FB] hover:bg-[#0B2C5F] hover:text-white px-2.5 py-1.5 text-xs font-bold text-[#0B2C5F] cursor-pointer disabled:opacity-50 transition"
                     >
                       {importingTrainNo === `${item.trainNumber}-1` ? (
@@ -448,7 +546,7 @@ export default function TripEntryPage({ health, onCreated }) {
                     <button
                       type="button"
                       disabled={Boolean(importingTrainNo)}
-                      onClick={() => handleImportAndAssign(item.trainNumber, 2)}
+                      onClick={() => handleImportAndAssign(item.trainNumber, 2, item)}
                       className="inline-flex items-center gap-1 rounded-lg border border-emerald-700 bg-emerald-50 hover:bg-emerald-700 hover:text-white px-2.5 py-1.5 text-xs font-bold text-emerald-800 cursor-pointer disabled:opacity-50 transition"
                     >
                       {importingTrainNo === `${item.trainNumber}-2` ? (

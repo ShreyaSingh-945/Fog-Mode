@@ -73,20 +73,32 @@ export async function evaluateJourneyIntelligence(journeyId) {
     throw new ApiError(404, 'Required train or interchange station data missing');
   }
 
-  const activeChaos = chaos || {
-    fogLevel: 'NONE',
-    leg1ExtraDelayMins: 0,
-    corridorDisruption: false,
-    forcePlatformSwitch: false,
-    crowdMultiplier: 1.0,
-    deadZoneActive: false,
-  };
+  const isLiveJourney =
+    journey.dataSource === 'LIVE' ||
+    (train1.dataSourceLabel === 'RAILRADAR_LIVE' && train2.dataSourceLabel === 'RAILRADAR_LIVE');
+  const useChaos = !isLiveJourney || Boolean(chaos?.applyToLiveJourneys);
+
+  const activeChaos =
+    useChaos && chaos
+      ? chaos
+      : {
+          fogLevel: 'NONE',
+          leg1ExtraDelayMins: 0,
+          corridorDisruption: false,
+          forcePlatformSwitch: false,
+          crowdMultiplier: 1.0,
+          deadZoneActive: false,
+        };
 
   // 1. F5: Trusted telemetry snapshots (never poisoned by QUARANTINED updates) + live weather/fog
   const [leg1Trust, leg2Trust, liveWeather] = await Promise.all([
     getTrainTrustSnapshot(train1.trainNumber),
     getTrainTrustSnapshot(train2.trainNumber),
-    fetchStationWeather(interchangeStation.code, { stationName: interchangeStation.name }),
+    fetchStationWeather(interchangeStation.code, {
+      stationName: interchangeStation.name,
+      latitude: interchangeStation.latitude,
+      longitude: interchangeStation.longitude,
+    }),
   ]);
 
   const manualFogOverride =
@@ -119,8 +131,8 @@ export async function evaluateJourneyIntelligence(journeyId) {
 
   // 3. F1: Corridor domino impact on Leg 1 & Leg 2
   const [leg1CorridorImpact, leg2CorridorImpact] = await Promise.all([
-    evaluateCorridorImpact(train1.trainNumber),
-    evaluateCorridorImpact(train2.trainNumber),
+    evaluateCorridorImpact(train1.trainNumber, { useChaos }),
+    evaluateCorridorImpact(train2.trainNumber, { useChaos }),
   ]);
 
   const leg2BaseDelay = Number(leg2Trust.trustedState?.reportedDelayMins || 0);
@@ -206,6 +218,8 @@ export async function evaluateJourneyIntelligence(journeyId) {
     transferNeededMins: totalTransferMins,
     corridorDisruptionActive: leg1CorridorImpact?.corridorDisruptionActive,
     leg1CorridorId: train1.corridorId,
+    liveMode: isLiveJourney,
+    useChaos,
   });
 
   const windowKey = `${journey.leg1.alightingStation}-${journey.leg2.destinationStation}-EVENING`;
@@ -317,7 +331,8 @@ export async function evaluateJourneyIntelligence(journeyId) {
 
   const evaluation = {
     evaluatedAt: new Date().toISOString(),
-    dataMode: process.env.RAILWAY_DATA_MODE || 'SIMULATED',
+    dataMode: isLiveJourney ? 'LIVE' : process.env.RAILWAY_DATA_MODE || 'SIMULATED',
+    chaosApplied: useChaos,
     fogContext: {
       effectiveFogLevel,
       source: fogSource,
@@ -388,8 +403,9 @@ export async function evaluateJourneyIntelligence(journeyId) {
       f13MultiModal: multiModalEscapes,
       f14GroupTransfer: groupTransfer,
     },
-    assumptionsDisclaimer:
-      'Slack minutes, feasibility badges, and escape ETAs use explainable heuristics on simulated railway data (no live IRCTC seat availability claims).',
+    assumptionsDisclaimer: isLiveJourney
+      ? 'Train schedules, live delays, and weather come from RailRadar & Open-Meteo. Transfer slack, FOB crowd, and coordinate-based road escapes use explainable heuristics (no live IRCTC seat availability claims).'
+      : 'Slack minutes, feasibility badges, and escape ETAs use explainable heuristics on simulated railway data (no live IRCTC seat availability claims).',
   };
 
   journey.latestEvaluation = evaluation;

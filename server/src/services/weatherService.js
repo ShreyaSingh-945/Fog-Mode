@@ -88,7 +88,15 @@ export function getWeatherProviderStatus() {
  * Fetches live weather & fog severity for a single corridor station.
  * Never throws for upstream network failures; returns source: 'FALLBACK' instead.
  */
-async function resolveStationCoordinates(stationCode, { stationName, fetchImpl }) {
+async function resolveStationCoordinates(stationCode, { stationName, latitude, longitude, fetchImpl }) {
+  if (Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))) {
+    return {
+      name: stationName || STATION_COORDINATES[stationCode]?.name || stationCode,
+      latitude: Number(latitude),
+      longitude: Number(longitude),
+    };
+  }
+
   if (STATION_COORDINATES[stationCode]) {
     return STATION_COORDINATES[stationCode];
   }
@@ -128,8 +136,8 @@ async function resolveStationCoordinates(stationCode, { stationName, fetchImpl }
 
 export async function fetchStationWeather(stationCode, options = {}) {
   const code = String(stationCode || '').toUpperCase().trim();
-  const { forceRefresh = false, fetchImpl = globalThis.fetch, stationName } = options;
-  const coords = await resolveStationCoordinates(code, { stationName, fetchImpl });
+  const { forceRefresh = false, fetchImpl = globalThis.fetch, stationName, latitude, longitude } = options;
+  const coords = await resolveStationCoordinates(code, { stationName, latitude, longitude, fetchImpl });
 
   if (!coords) {
     return {
