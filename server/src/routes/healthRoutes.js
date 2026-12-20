@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { getDatabaseStatus } from '../config/db.js';
 import { getAwsServiceStatus } from '../config/aws.js';
 import { optionalCognitoAuth } from '../middleware/cognitoAuth.js';
+import { getRailwayProviderStatus } from '../adapters/railwayProviderAdapter.js';
+import { getWeatherProviderStatus } from '../services/weatherService.js';
 import User from '../models/User.js';
 
 const router = Router();
@@ -19,6 +21,10 @@ router.get('/health', (req, res) => {
     service: 'fogmode-2.0-api',
     environment: process.env.NODE_ENV || 'development',
     dataMode: process.env.RAILWAY_DATA_MODE || 'SIMULATED',
+    integrations: {
+      railway: getRailwayProviderStatus(),
+      weather: getWeatherProviderStatus(),
+    },
     awsIntegrationEnabled: aws.enabled,
     aws,
     database: db,

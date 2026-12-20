@@ -9,6 +9,7 @@ import chaosRoutes from './routes/chaosRoutes.js';
 import feedRoutes from './routes/feedRoutes.js';
 import intelligenceRoutes from './routes/intelligenceRoutes.js';
 import awsRoutes from './routes/awsRoutes.js';
+import weatherRoutes from './routes/weatherRoutes.js';
 
 const app = express();
 
@@ -42,10 +43,15 @@ app.use(morgan('dev'));
 
 // Root API banner
 app.get('/', (req, res) => {
+  const dataMode = process.env.RAILWAY_DATA_MODE || 'SIMULATED';
   res.json({
     name: 'Fog Mode 2.0 API',
     status: 'running',
-    notice: 'Simulated railway data mode enabled for hackathon prototype.',
+    dataMode,
+    notice:
+      dataMode === 'LIVE'
+        ? 'Live railway provider (RailRadar) enabled with simulated fallback; Open-Meteo weather enabled.'
+        : 'Simulated railway data mode enabled for hackathon prototype; Open-Meteo weather available.',
   });
 });
 
@@ -57,6 +63,7 @@ app.use('/api', chaosRoutes);
 app.use('/api', feedRoutes);
 app.use('/api', intelligenceRoutes);
 app.use('/api', awsRoutes);
+app.use('/api', weatherRoutes);
 
 // 404 fallback
 app.use((req, res) => {

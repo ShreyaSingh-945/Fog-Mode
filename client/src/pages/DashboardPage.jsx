@@ -4,18 +4,22 @@ import {
   AlertTriangle,
   ArrowRight,
   Clock,
+  CloudFog,
   Flame,
   Footprints,
   MapPin,
   PlusCircle,
+  Radio,
   RefreshCw,
   Route,
   SlidersHorizontal,
+  Thermometer,
   Ticket,
   Train,
   TrainFront,
   UserCheck,
   Users,
+  Wind,
 } from 'lucide-react';
 import { api } from '../services/api';
 import {
@@ -36,6 +40,7 @@ import AdaptiveJourneyShell from '../components/AdaptiveJourneyShell';
 import OfflinePlanView from '../components/OfflinePlanView';
 
 export default function DashboardPage({
+  health,
   selectedJourneyId,
   onSelectJourney,
   isOnline = true,
@@ -49,6 +54,8 @@ export default function DashboardPage({
   const [alertDrawerOpen, setAlertDrawerOpen] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
   const [syncingBundle, setSyncingBundle] = useState(false);
+  const [syncingLive, setSyncingLive] = useState(false);
+  const [liveSyncNotice, setLiveSyncNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -244,10 +251,43 @@ export default function DashboardPage({
       chaos.crowdMultiplier > 1 ||
       chaos.deadZoneActive);
 
+  async function handleSyncLiveTrains() {
+    const active = journeys.find((j) => j._id === selectedJourneyId) || journeys[0];
+    if (!active || !navigator.onLine) return;
+    setSyncingLive(true);
+    setLiveSyncNotice('');
+    try {
+      const results = await Promise.allSettled([
+        api.syncLiveTrain(active.leg1.trainNumber),
+        active.leg2.trainNumber !== active.leg1.trainNumber
+          ? api.syncLiveTrain(active.leg2.trainNumber)
+          : Promise.resolve(null),
+      ]);
+      const notes = results
+        .map((r, idx) => {
+          const num = idx === 0 ? active.leg1.trainNumber : active.leg2.trainNumber;
+          if (r.status === 'rejected') return `${num}: ${r.reason?.message || 'sync failed'}`;
+          if (!r.value) return null;
+          if (r.value.ingested) {
+            const live = r.value.liveStatus;
+            return `${num}: ${live?.stationCode || 'synced'} (${live?.reportedDelayMins ?? 0}m delay)`;
+          }
+          return `${num}: ${r.value.reason || 'live fetched (stop not on local route)'}`;
+        })
+        .filter(Boolean);
+      setLiveSyncNotice(notes.join(' · '));
+      await runEvaluation(active._id);
+    } catch (err) {
+      setLiveSyncNotice(`Live sync failed: ${err.message}`);
+    } finally {
+      setSyncingLive(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500 shadow-sm">
-        Loading journeys, simulated timetables, and Intelligence Engine...
+        Loading journeys, live weather, and Intelligence Engine...
       </div>
     );
   }
@@ -295,6 +335,9 @@ export default function DashboardPage({
   const f12Commitment = evaluation?.modules?.f12Commitment;
   const f9Alternatives = evaluation?.modules?.f9Alternatives || [];
   const f13MultiModal = evaluation?.modules?.f13MultiModal || [];
+  const fogContext = evaluation?.fogContext;
+  const liveWeather = fogContext?.weather;
+  const rateLimit = health?.integrations?.railway?.rateLimit;
   const deadZoneActive = Boolean(
     chaos?.deadZoneActive || evaluation?.modules?.f8DeadZone?.deadZoneActive
   );
@@ -376,6 +419,80 @@ export default function DashboardPage({
             Incoming train: Coach {activeJourney.leg1.coach} · Class {activeJourney.leg1.ticketClass}
           </span>
         </div>
+      </div>
+
+      {/* Live Open-Meteo Weather & RailRadar Sync Strip */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="h-9 w-9 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
+            <CloudFog className="h-5 w-5 text-sky-700" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#0B2C5F]">
+                Live Fog &amp; Weather · {liveWeather?.stationCode || activeJourney.leg1.alightingStation}
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  fogContext?.effectiveFogLevel === 'DENSE'
+                    ? 'bg-red-100 text-red-700'
+                    : fogContext?.effectiveFogLevel === 'MODERATE'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-emerald-100 text-emerald-700'
+                }`}
+              >
+                Fog: {fogContext?.effectiveFogLevel || 'NONE'} ({fogContext?.source === 'OPEN_METEO_LIVE' ? 'Open-Meteo Live' : fogContext?.source === 'CHAOS_OVERRIDE' ? 'Chaos Override' : 'Default'})
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 flex flex-wrap items-center gap-3 mt-0.5">
+              {liveWeather?.ok ? (
+                <>
+                  <span className="inline-flex items-center gap-1">
+                    <Thermometer className="h-3.5 w-3.5 text-slate-400" />
+                    {liveWeather.temperatureC ?? '—'}°C · {liveWeather.condition}
+                  </span>
+                  <span>
+                    Visibility:{' '}
+                    {liveWeather.visibilityMeters !== null && liveWeather.visibilityMeters !== undefined
+                      ? liveWeather.visibilityMeters >= 1000
+                        ? `${(liveWeather.visibilityMeters / 1000).toFixed(1)} km`
+                        : `${liveWeather.visibilityMeters} m`
+                      : '—'}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Wind className="h-3.5 w-3.5 text-slate-400" />
+                    {liveWeather.windSpeedKmh ?? '—'} km/h
+                  </span>
+                </>
+              ) : (
+                <span>Weather reading unavailable (using default fog assumption).</span>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {rateLimit?.remainingMonth !== undefined && rateLimit?.remainingMonth !== null && (
+            <span className="text-[11px] font-semibold text-slate-500">
+              RailRadar quota: {rateLimit.remainingMonth}/{rateLimit.limitMonth}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={handleSyncLiveTrains}
+            disabled={!isOnline || syncingLive}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B2C5F] hover:bg-[#163F7A] disabled:opacity-50 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+          >
+            <Radio className={`h-3.5 w-3.5 ${syncingLive ? 'animate-pulse' : ''}`} />
+            {syncingLive ? 'Syncing Live...' : 'Sync Live Trains'}
+          </button>
+        </div>
+
+        {liveSyncNotice && (
+          <div className="w-full text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
+            {liveSyncNotice}
+          </div>
+        )}
       </div>
 
       {/* Active Chaos Banner */}

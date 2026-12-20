@@ -22,6 +22,9 @@ const navItems = [
 export default function Navbar({ health, isOnline = true, offlineMeta = {} }) {
   const dbConnected = health?.database?.state === 'connected';
   const awsEnabled = Boolean(health?.awsIntegrationEnabled);
+  const railwayLive =
+    health?.dataMode === 'LIVE' && Boolean(health?.integrations?.railway?.liveActive);
+  const rateLimit = health?.integrations?.railway?.rateLimit;
 
   return (
     <header className="sticky top-0 z-30 shadow-sm">
@@ -34,9 +37,20 @@ export default function Navbar({ health, isOnline = true, offlineMeta = {} }) {
               FOG MODE 2.0 · NEXTGEN CONNECTION ENGINE
             </span>
             <span className="hidden sm:inline text-slate-400">|</span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F37021]/20 text-[#FFB380] border border-[#F37021]/40 font-semibold">
+            <span
+              title={
+                railwayLive
+                  ? `RailRadar Live active${rateLimit?.remainingMonth !== undefined && rateLimit?.remainingMonth !== null ? ` (${rateLimit.remainingMonth}/${rateLimit.limitMonth} calls left this month)` : ''}`
+                  : 'Set RAILWAY_DATA_MODE=LIVE and RAILRADAR_API_KEY in server/.env for live feed'
+              }
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-semibold ${
+                railwayLive
+                  ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+                  : 'bg-[#F37021]/20 text-[#FFB380] border-[#F37021]/40'
+              }`}
+            >
               <Radio className="h-3 w-3" />
-              {health?.dataMode || 'SIMULATED'} RAIL FEED
+              {railwayLive ? 'LIVE RAIL FEED' : `${health?.dataMode || 'SIMULATED'} RAIL FEED`}
             </span>
           </div>
 

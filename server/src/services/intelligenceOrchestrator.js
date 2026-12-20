@@ -16,6 +16,7 @@ import { evaluateMultiModalEscapes } from './multiModalService.js';
 import { evaluateAsymmetricRegret } from './regretService.js';
 import { evaluateCommitmentCountdown } from './commitmentService.js';
 import { processAlertHysteresis } from './alertHysteresisService.js';
+import { fetchStationWeather } from './weatherService.js';
 import { formatMinutes, toMinutes } from '../utils/timeUtils.js';
 import { ApiError } from '../utils/ApiError.js';
 
@@ -81,14 +82,25 @@ export async function evaluateJourneyIntelligence(journeyId) {
     deadZoneActive: false,
   };
 
-  // 1. F5: Trusted telemetry snapshots (never poisoned by QUARANTINED updates)
-  const [leg1Trust, leg2Trust] = await Promise.all([
+  // 1. F5: Trusted telemetry snapshots (never poisoned by QUARANTINED updates) + live weather/fog
+  const [leg1Trust, leg2Trust, liveWeather] = await Promise.all([
     getTrainTrustSnapshot(train1.trainNumber),
     getTrainTrustSnapshot(train2.trainNumber),
+    fetchStationWeather(interchangeStation.code, { stationName: interchangeStation.name }),
   ]);
 
+  const manualFogOverride =
+    activeChaos.fogLevel && activeChaos.fogLevel !== 'NONE' ? activeChaos.fogLevel : null;
+  const effectiveFogLevel =
+    manualFogOverride || (liveWeather?.ok ? liveWeather.fogLevel : 'NONE');
+  const fogSource = manualFogOverride
+    ? 'CHAOS_OVERRIDE'
+    : liveWeather?.source === 'OPEN_METEO_LIVE'
+      ? 'OPEN_METEO_LIVE'
+      : 'DEFAULT_NONE';
+
   const fogBaseDelay =
-    activeChaos.fogLevel === 'DENSE' ? 14 : activeChaos.fogLevel === 'MODERATE' ? 6 : 0;
+    effectiveFogLevel === 'DENSE' ? 14 : effectiveFogLevel === 'MODERATE' ? 6 : 0;
 
   const leg1EffectiveCurrentDelay = Math.max(
     Number(leg1Trust.trustedState?.reportedDelayMins || 0),
@@ -102,7 +114,7 @@ export async function evaluateJourneyIntelligence(journeyId) {
     currentStationSequence: leg1CurrentSeq,
     targetStationCode: journey.leg1.alightingStation,
     currentDelayMins: leg1EffectiveCurrentDelay,
-    fogLevel: activeChaos.fogLevel,
+    fogLevel: effectiveFogLevel,
   });
 
   // 3. F1: Corridor domino impact on Leg 1 & Leg 2
@@ -115,6 +127,12 @@ export async function evaluateJourneyIntelligence(journeyId) {
   const leg2Stop = train2.stops.find(
     (s) => s.stationCode === journey.leg2.boardingStation
   );
+  if (!leg2Stop) {
+    throw new ApiError(
+      400,
+      `Leg 2 train ${train2.trainNumber} does not stop at ${journey.leg2.boardingStation}`
+    );
+  }
   const leg2ScheduledDepMins = toMinutes(leg2Stop.scheduledDep, leg2Stop.dayOffset || 0);
   const adjustedLeg2SchedDepMins =
     leg2ScheduledDepMins < recovery.scheduledArrMins
@@ -206,7 +224,7 @@ export async function evaluateJourneyIntelligence(journeyId) {
     interchangeCode: journey.leg1.alightingStation,
     destinationCode: journey.leg2.destinationStation,
     interchangeArrivalMins: recovery.projectedArrMins,
-    fogLevel: activeChaos.fogLevel,
+    fogLevel: effectiveFogLevel,
     crowdMultiplier: activeChaos.crowdMultiplier,
     bestRailWaitMins,
     bestRailTotalMins,
@@ -300,6 +318,12 @@ export async function evaluateJourneyIntelligence(journeyId) {
   const evaluation = {
     evaluatedAt: new Date().toISOString(),
     dataMode: process.env.RAILWAY_DATA_MODE || 'SIMULATED',
+    fogContext: {
+      effectiveFogLevel,
+      source: fogSource,
+      chaosOverride: manualFogOverride,
+      weather: liveWeather,
+    },
     interchangeStation: {
       code: interchangeStation.code,
       name: interchangeStation.name,

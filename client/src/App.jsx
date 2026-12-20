@@ -55,6 +55,7 @@ function App() {
             path="/"
             element={
               <DashboardPage
+                health={health}
                 selectedJourneyId={selectedJourneyId}
                 onSelectJourney={setSelectedJourneyId}
                 isOnline={isOnline}
@@ -64,7 +65,7 @@ function App() {
           />
           <Route
             path="/trip/new"
-            element={<TripEntryPage onCreated={setSelectedJourneyId} />}
+            element={<TripEntryPage health={health} onCreated={setSelectedJourneyId} />}
           />
           <Route
             path="/group"
@@ -76,7 +77,10 @@ function App() {
 
       <footer className="bg-[#071E42] text-slate-300 py-3.5 px-4 text-center text-xs border-t border-[#163B70]">
         <span className="font-semibold text-white">FOG MODE 2.0</span> · Connection-Aware Railway
-        Intelligence Engine · Simulated Telemetry Mode (Not an official IRCTC service)
+        Intelligence Engine ·{' '}
+        {health?.dataMode === 'LIVE'
+          ? 'Live RailRadar + Open-Meteo Telemetry (Not an official IRCTC service)'
+          : 'Simulated Telemetry Mode (Not an official IRCTC service)'}
       </footer>
     </div>
   );

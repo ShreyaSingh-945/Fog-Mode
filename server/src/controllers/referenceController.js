@@ -24,8 +24,12 @@ export const getStationByCode = asyncHandler(async (req, res) => {
 });
 
 export const listTrains = asyncHandler(async (req, res) => {
-  const { corridorId } = req.query;
-  const filter = corridorId ? { corridorId: corridorId.toUpperCase() } : {};
+  const { corridorId, liveOnly } = req.query;
+  const filter = {};
+  if (corridorId) filter.corridorId = corridorId.toUpperCase();
+  if (String(liveOnly || '').toLowerCase() === 'true') {
+    filter.dataSourceLabel = 'RAILRADAR_LIVE';
+  }
   const trains = await Train.find(filter).sort({ trainNumber: 1 }).lean();
   res.json({
     ok: true,

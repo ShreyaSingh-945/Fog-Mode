@@ -49,8 +49,43 @@ export const api = {
   getHealth: () => request('/health'),
   getAuthMe: () => request('/auth/me'),
   getStations: () => request('/stations'),
-  getTrains: () => request('/trains'),
+  getTrains: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.corridorId) query.set('corridorId', params.corridorId);
+    if (params.liveOnly) query.set('liveOnly', 'true');
+    const qs = query.toString();
+    return request(`/trains${qs ? `?${qs}` : ''}`);
+  },
   getCorridors: () => request('/corridors'),
+
+  // RailRadar live discovery & schedule import
+  searchLiveTrains: (q, limit = 15) =>
+    request(`/live/trains/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+  searchLiveStations: (q, limit = 10) =>
+    request(`/live/stations/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+  getTrainsBetween: ({ from, to, date, live = true }) => {
+    const query = new URLSearchParams({ from, to, live: live ? 'true' : 'false' });
+    if (date) query.set('date', date);
+    return request(`/live/trains/between?${query.toString()}`);
+  },
+  getStationLiveBoard: (stationCode, refresh = false) =>
+    request(`/live/stations/${encodeURIComponent(stationCode)}/board${refresh ? '?refresh=true' : ''}`),
+  importLiveTrain: (trainNumber, refresh = false) =>
+    request(`/live/trains/${encodeURIComponent(trainNumber)}/import${refresh ? '?refresh=true' : ''}`, {
+      method: 'POST',
+    }),
+  getLiveTrainStatus: (trainNumber, refresh = false) =>
+    request(`/trains/${encodeURIComponent(trainNumber)}/live${refresh ? '?refresh=true' : ''}`),
+  syncLiveTrain: (trainNumber, refresh = false) =>
+    request(`/trains/${encodeURIComponent(trainNumber)}/sync-live${refresh ? '?refresh=true' : ''}`, {
+      method: 'POST',
+    }),
+
+  // Open-Meteo live weather & fog
+  getAllWeather: (refresh = false) =>
+    request(`/weather${refresh ? '?refresh=true' : ''}`),
+  getStationWeather: (stationCode, refresh = false) =>
+    request(`/weather/${encodeURIComponent(stationCode)}${refresh ? '?refresh=true' : ''}`),
 
   getJourneys: () => request('/journeys'),
   getJourney: (id) => request(`/journeys/${id}`),

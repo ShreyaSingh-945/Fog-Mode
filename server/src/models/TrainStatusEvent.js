@@ -18,7 +18,7 @@ const trainStatusEventSchema = new mongoose.Schema(
     payloadHash: { type: String, required: true, index: true },
     source: {
       type: String,
-      enum: ['SIMULATED_PROVIDER', 'CHAOS_INJECTOR', 'LAMBDA_INGEST'],
+      enum: ['SIMULATED_PROVIDER', 'CHAOS_INJECTOR', 'LAMBDA_INGEST', 'RAILRADAR_LIVE'],
       default: 'SIMULATED_PROVIDER',
     },
     eventTimestamp: { type: Date, required: true, default: Date.now },
