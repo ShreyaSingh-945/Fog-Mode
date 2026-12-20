@@ -19,3 +19,7 @@ build/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# AWS SAM local build & config
+.aws-sam/
+samconfig.toml
