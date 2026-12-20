@@ -279,3 +279,67 @@ test('normalizeRailRadarSchedule converts RailRadar route stops to Train model f
   assert.equal(train.stops[1].distanceKm, 440.4);
   assert.equal(stationMetaMap.CNB.name, 'Kanpur Central');
 });
+
+test('normalizeRailRadarSchedule handles real RailRadar nested train and station objects', () => {
+  const { train, stationMetaMap } = normalizeRailRadarSchedule(
+    {
+      success: true,
+      data: {
+        train: {
+          number: '12559',
+          name: 'Shiv Ganga Express',
+          type: 'SUPERFAST',
+          classes: ['1A', '2A', '3A', 'SL'],
+          coachPosition: 'ENG-H1-A1-B1-S1-GEN',
+        },
+        route: [
+          {
+            sequence: 1,
+            station: { code: 'BNRS', name: 'Banaras', lat: 25.29926, lng: 82.97177 },
+            isHalt: true,
+            platform: '8',
+            departure: '22:15',
+            departureDay: 1,
+            distance: 0,
+          },
+          {
+            sequence: 2,
+            station: { code: 'PRYJ', name: 'Prayagraj Jn', lat: 25.4448, lng: 81.8432 },
+            isHalt: true,
+            platform: '1',
+            arrival: '00:10',
+            departure: '00:15',
+            arrivalDay: 2,
+            departureDay: 2,
+            distance: 124,
+          },
+          {
+            sequence: 3,
+            station: { code: 'NDLS', name: 'New Delhi', lat: 28.6429, lng: 77.2191 },
+            isHalt: true,
+            platform: '12',
+            arrival: '08:25',
+            arrivalDay: 2,
+            distance: 758,
+          },
+        ],
+      },
+    },
+    '12559'
+  );
+
+  assert.equal(train.trainNumber, '12559');
+  assert.equal(train.name, 'Shiv Ganga Express');
+  assert.equal(train.type, 'SUPERFAST');
+  assert.deepEqual(train.coaches, ['ENG', 'H1', 'A1', 'B1', 'S1', 'GEN']);
+  assert.equal(train.stops.length, 3);
+  assert.equal(train.stops[0].stationCode, 'BNRS');
+  assert.equal(train.stops[0].scheduledDep, '22:15');
+  assert.equal(train.stops[0].defaultPlatform, '8');
+  assert.equal(train.stops[1].stationCode, 'PRYJ');
+  assert.equal(train.stops[1].dayOffset, 1);
+  assert.equal(train.stops[2].stationCode, 'NDLS');
+  assert.equal(train.stops[2].distanceKm, 758);
+  assert.equal(stationMetaMap.BNRS.name, 'Banaras');
+  assert.equal(stationMetaMap.BNRS.lat, 25.29926);
+});

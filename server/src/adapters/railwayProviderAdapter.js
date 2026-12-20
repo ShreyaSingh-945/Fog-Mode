@@ -242,9 +242,18 @@ function normalizeRailRadarPayload(trainNumber, rawResponse, headers) {
  */
 export function normalizeRailRadarSchedule(rawResponse, fallbackTrainNumber) {
   const data = rawResponse?.data && typeof rawResponse.data === 'object' ? rawResponse.data : rawResponse;
-  const trainNumber = String(data?.trainNumber || data?.number || fallbackTrainNumber || '').trim();
-  const name = String(data?.trainName || data?.name || `Train ${trainNumber}`).trim();
-  const type = mapTrainType(data?.type || data?.category, name);
+  const trainObj = data?.train && typeof data.train === 'object' ? data.train : data;
+
+  const trainNumber = String(
+    trainObj?.number || trainObj?.trainNumber || data?.trainNumber || data?.number || fallbackTrainNumber || ''
+  ).trim();
+  const name = String(
+    trainObj?.name || trainObj?.trainName || data?.trainName || data?.name || `Train ${trainNumber}`
+  ).trim();
+  const type = mapTrainType(
+    trainObj?.type || trainObj?.category || data?.type || data?.category,
+    name
+  );
 
   const rawRoute = Array.isArray(data?.route)
     ? data.route
@@ -254,10 +263,10 @@ export function normalizeRailRadarSchedule(rawResponse, fallbackTrainNumber) {
         ? data.schedule
         : [];
 
-  // Keep only actual halting stops (or all stops if isHalt isn't supplied)
+  // Keep only actual halting stops (supporting both isHalt and isHalting)
   const haltingStops = rawRoute.filter(
     (s, idx) =>
-      s?.isHalt !== false || idx === 0 || idx === rawRoute.length - 1
+      (s?.isHalt !== false && s?.isHalting !== false) || idx === 0 || idx === rawRoute.length - 1
   );
 
   const stopsToUse = haltingStops.length >= 2 ? haltingStops : rawRoute;
@@ -267,17 +276,28 @@ export function normalizeRailRadarSchedule(rawResponse, fallbackTrainNumber) {
 
   const stops = stopsToUse
     .map((stop, idx) => {
-      const stationCode = String(stop.stationCode || stop.code || '').toUpperCase().trim();
+      const nestedStation = stop?.station && typeof stop.station === 'object' ? stop.station : null;
+      const stationCode = String(
+        nestedStation?.code || nestedStation?.stationCode || stop?.stationCode || stop?.code || ''
+      )
+        .toUpperCase()
+        .trim();
       if (!stationCode) return null;
 
-      const arr = normalizeHhmm(stop.scheduledArrival || stop.arrivalTime || stop.arr);
-      const dep = normalizeHhmm(stop.scheduledDeparture || stop.departureTime || stop.dep);
+      const arr = normalizeHhmm(
+        stop.scheduledArrival || stop.arrivalTime || stop.arrival || stop.arr
+      );
+      const dep = normalizeHhmm(
+        stop.scheduledDeparture || stop.departureTime || stop.departure || stop.dep
+      );
       const scheduledArr = arr || dep || '00:00';
       const scheduledDep = dep || arr || '00:00';
 
       const arrMins = parseTimeToMins(scheduledArr);
-      if (stop.day !== undefined && Number.isFinite(Number(stop.day))) {
-        dayOffset = Math.max(0, Number(stop.day) - 1);
+      const explicitDay =
+        stop.arrivalDay ?? stop.departureDay ?? stop.day;
+      if (explicitDay !== undefined && Number.isFinite(Number(explicitDay))) {
+        dayOffset = Math.max(0, Number(explicitDay) - 1);
       } else if (prevDepMins !== null && arrMins !== null && arrMins < prevDepMins) {
         dayOffset += 1;
       }
@@ -286,12 +306,16 @@ export function normalizeRailRadarSchedule(rawResponse, fallbackTrainNumber) {
       const dwell =
         arrMins !== null && depMins !== null && depMins >= arrMins
           ? depMins - arrMins
-          : Number(stop.haltMinutes || (idx === 0 || idx === stopsToUse.length - 1 ? 0 : 2));
+          : Number(stop.haltMinutes ?? (idx === 0 || idx === stopsToUse.length - 1 ? 0 : 2));
       prevDepMins = depMins ?? arrMins ?? prevDepMins;
 
       stationMetaMap[stationCode] = {
         code: stationCode,
-        name: String(stop.stationName || stop.name || stationCode).trim(),
+        name: String(
+          nestedStation?.name || stop.stationName || stop.name || stationCode
+        ).trim(),
+        lat: Number.isFinite(Number(nestedStation?.lat)) ? Number(nestedStation.lat) : null,
+        lng: Number.isFinite(Number(nestedStation?.lng)) ? Number(nestedStation.lng) : null,
       };
 
       const distanceRaw =
@@ -330,11 +354,25 @@ export function normalizeRailRadarSchedule(rawResponse, fallbackTrainNumber) {
     sequence: s.sequence || idx + 1,
   }));
 
-  const rawCoaches = Array.isArray(data?.coaches)
-    ? data.coaches
+  const coachPosString =
+    (typeof trainObj?.coachPosition === 'string' && trainObj.coachPosition) ||
+    stopsToUse.find((s) => typeof s?.coachPosition === 'string' && s.coachPosition)?.coachPosition ||
+    '';
+
+  const rawCoaches = Array.isArray(trainObj?.coaches)
+    ? trainObj.coaches
         .map((c) => (typeof c === 'string' ? c : c?.code || c?.name || ''))
         .filter(Boolean)
-    : [];
+    : Array.isArray(data?.coaches)
+      ? data.coaches
+          .map((c) => (typeof c === 'string' ? c : c?.code || c?.name || ''))
+          .filter(Boolean)
+      : coachPosString
+        ? coachPosString
+            .split('-')
+            .map((c) => c.trim())
+            .filter(Boolean)
+        : [];
 
   const coaches =
     rawCoaches.length > 0
@@ -344,9 +382,18 @@ export function normalizeRailRadarSchedule(rawResponse, fallbackTrainNumber) {
           'PC', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'GN1',
         ];
 
-  const rawClasses = Array.isArray(data?.classes) && data.classes.length > 0
-    ? data.classes.map((c) => String(c).toUpperCase())
-    : defaultClassesForType(type);
+  const sourceClasses = Array.isArray(trainObj?.classes) && trainObj.classes.length > 0
+    ? trainObj.classes
+    : Array.isArray(trainObj?.availableClasses) && trainObj.availableClasses.length > 0
+      ? trainObj.availableClasses
+      : Array.isArray(data?.classes) && data.classes.length > 0
+        ? data.classes
+        : [];
+
+  const rawClasses =
+    sourceClasses.length > 0
+      ? sourceClasses.map((c) => String(c).toUpperCase())
+      : defaultClassesForType(type);
 
   const numericTrain = Number(trainNumber);
   const direction = Number.isFinite(numericTrain) && numericTrain % 2 === 1 ? 'UP' : 'DOWN';
@@ -547,7 +594,10 @@ export async function fetchLiveTrainSchedule(trainNumber, options = {}) {
   if (cached) return { ...cached, cached: true };
 
   try {
-    const res = await callRailRadar(`/trains/${encodeURIComponent(normalized)}`, options);
+    const res = await callRailRadar(`/trains/${encodeURIComponent(normalized)}`, {
+      ...options,
+      query: { haltsOnly: 'true', ...(options.query || {}) },
+    });
     if (!res.ok) return res;
 
     const normalizedSchedule = normalizeRailRadarSchedule(res.body, normalized);
