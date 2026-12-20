@@ -6,11 +6,12 @@
 ![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-Amplify%20%7C%20Lightsail%20%7C%20Lambda%20%7C%20SNS-FF9900?logo=amazonaws&logoColor=white)
+![Live%20APIs](https://img.shields.io/badge/Live%20APIs-RailRadar%20%2B%20Open--Meteo-10B981)
 ![PWA](https://img.shields.io/badge/Offline-PWA%20%2B%20IndexedDB-0B2C5F)
 
 > Most train apps tell you *where* your train is. FOG MODE 2.0 tells you whether **your group** can legally and physically make the transfer — and the exact minute to bail.
 
-FOG MODE 2.0 is a **connection-aware railway decision assistant** for Indian two-leg journeys under winter fog delays, patchy telemetry, crowded footbridges, platform switches, and cellular dead zones — built on **MERN + AWS**.
+FOG MODE 2.0 is a **connection-aware railway decision assistant** for Indian two-leg journeys under winter fog delays, patchy telemetry, crowded footbridges, platform switches, and cellular dead zones — built on **MERN + AWS** with **live RailRadar train feeds** and **Open-Meteo weather/fog telemetry** (with seamless simulated fallback).
 
 Enter both legs of your trip, your coach, ticket class, and travel companions. FOG MODE 2.0 filters out impossible "ghost" updates, computes real **Slack Margin** after station transfer physics, suppresses noisy alert flapping, shifts UI complexity under panic, and keeps your survival plan working **offline**.
 
@@ -39,7 +40,7 @@ Standard train-tracking apps show single-train delays in isolation. During North
 | **Families & Groups** | Slowest-member transfer speed, luggage & mobility penalties, and regroup overhead (`F14`) |
 | **Judges & Operators** | Controlled Chaos Simulator to stress-test dense fog, ghost feeds, platform flips, 50-user load shifts, and dead zones |
 
-FOG MODE 2.0 is a **hackathon decision-support prototype** using a clearly labelled simulated railway provider. It is **not** an official IRCTC/NTES or railway safety system.
+FOG MODE 2.0 is a **live-first hackathon decision-support prototype** powered by **RailRadar** (live train search, schedules & status with 10-min cache + `SIMULATED` fallback) and **Open-Meteo** (live station visibility/fog telemetry). It is **not** an official IRCTC/CRIS or railway safety system.
 
 ---
 
@@ -87,7 +88,8 @@ Mobile PWA / Web App / Group Travel / Chaos Simulator
         │
         ├─▶ AWS Lightsail (Node.js 22 + Express + PM2)
         │     ├─ Feature Orchestrator & Intelligence Engine (F1–F15)
-        │     ├─ Simulated Railway Provider Adapter
+        │     ├─ Live RailRadar Adapter + Schedule Importer (with Simulated Fallback)
+        │     ├─ Live Open-Meteo Weather & Fog Telemetry (15m Cache)
         │     └─ MongoDB Atlas (10 Mongoose Collections)
         │
         └─▶ Targeted AWS Services
@@ -102,7 +104,7 @@ Mobile PWA / Web App / Group Travel / Chaos Simulator
 
 - **MongoDB Atlas** is the primary application database (no DynamoDB).
 - **Node.js + Express** hosts the main API and 15-feature Intelligence Engine; **AWS Lambda** is used only for targeted stateless ingestion/notification tasks without duplicating Express.
-- **Data honesty:** Railway telemetry, crowd estimates, and seat eligibility are explicitly labelled `SIMULATED` and rule-based — no fabricated live IRCTC feeds or fake seat counts.
+- **Data honesty:** Live train feeds come from **RailRadar** and live visibility/fog from **Open-Meteo** when configured (`dataMode: LIVE`), falling back cleanly to clearly labelled `SIMULATED` telemetry — never fabricating seat counts or official CRIS inventory.
 - **Quarantine safety:** `QUARANTINED` updates are logged for audit but never overwrite the latest `TRUSTED` train status.
 
 ---
@@ -139,7 +141,7 @@ Deep dive: [`docs/PHASE_9_AWS_SETUP.md`](docs/PHASE_9_AWS_SETUP.md).
 
 ```text
 client/        React 19 + Vite + Tailwind PWA — Dashboard, Trip Entry, Group Travel, Chaos Panel, SW & IndexedDB
-server/        Node.js + Express REST API — 10 Mongoose models, Feature Orchestrator (F1–F15), Simulated Adapter, AWS SDK v3 services
+server/        Node.js + Express REST API — 10 Mongoose models, Feature Orchestrator (F1–F15), RailRadar & Open-Meteo adapters, AWS SDK v3 services, external API tests
 infra/aws/     AWS SAM template (template.yaml), Node 22 Lambda handlers, PM2 ecosystem & Lightsail deploy script
 docs/          Implementation Plan PDF, AWS Setup Guide, Scenario Test Plan, Deployment & Demo Handover
 amplify.yml    AWS Amplify monorepo build specification (appRoot: client)
@@ -173,9 +175,11 @@ amplify.yml    AWS Amplify monorepo build specification (appRoot: client)
 cd server
 npm ci
 copy .env.example .env
-# Add your MONGODB_URI in server/.env (keep AWS_INTEGRATION_ENABLED=false for local-only mode)
+# Add MONGODB_URI in server/.env
+# Optional live feeds: set RAILWAY_DATA_MODE=LIVE + RAILRADAR_API_KEY=... (Open-Meteo weather needs no key)
 npm run seed
 npm run check
+npm test
 npm run dev
 ```
 
@@ -221,10 +225,11 @@ Open [http://localhost:5173](http://localhost:5173).
 
 ## Limitations
 
-- Railway timetables, live running status, crowd baselines, and station walking geometry are simulated/configured for demonstration; live CRIS/NTES APIs are not connected.
+- Live train search, schedules, and running status rely on the third-party **RailRadar API** (rate-limited with a 10-minute cache and automatic `SIMULATED` fallback), not a direct official CRIS/NTES enterprise feed.
+- Live weather & fog conditions come from **Open-Meteo** (15-minute cache), while station FOB coordinates, platform-switch volatility rates, and crowd multipliers remain configured/estimated heuristics.
 - Seat availability and coach-level occupancy are never fabricated; `F9` evaluates ticket-class and reservation rules only.
 - Offline contingency bundles require opening and syncing the journey online before entering a cellular dead zone.
-- `npm test` currently reports `0` automated test suites (scenario testing is documented in [`docs/PHASE_10_TEST_PLAN.md`](docs/PHASE_10_TEST_PLAN.md)).
+- `npm test` covers 10 deterministic unit tests for Open-Meteo and RailRadar integrations (`server/tests/externalApis.test.js`); full 14-scenario verification is tracked in [`docs/PHASE_10_TEST_PLAN.md`](docs/PHASE_10_TEST_PLAN.md).
 
 ---
 
