@@ -10,6 +10,7 @@ import { captureCognitoHashToken } from './services/cognitoAuth';
 
 function App() {
   const [health, setHealth] = useState(null);
+  const [healthReady, setHealthReady] = useState(false);
   const [selectedJourneyId, setSelectedJourneyId] = useState('');
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -33,11 +34,15 @@ function App() {
 
   useEffect(() => {
     const fetchHealth = () => {
-      if (!navigator.onLine) return;
+      if (!navigator.onLine) {
+        setHealthReady(true);
+        return;
+      }
       api
         .getHealth()
         .then((res) => setHealth(res))
-        .catch(() => setHealth(null));
+        .catch(() => setHealth(null))
+        .finally(() => setHealthReady(true));
     };
 
     fetchHealth();
@@ -56,6 +61,7 @@ function App() {
             element={
               <DashboardPage
                 health={health}
+                healthReady={healthReady}
                 selectedJourneyId={selectedJourneyId}
                 onSelectJourney={setSelectedJourneyId}
                 isOnline={isOnline}

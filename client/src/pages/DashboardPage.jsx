@@ -42,6 +42,7 @@ import OfflinePlanView from '../components/OfflinePlanView';
 
 export default function DashboardPage({
   health,
+  healthReady = true,
   selectedJourneyId,
   onSelectJourney,
   isOnline = true,
@@ -190,6 +191,9 @@ export default function DashboardPage({
       if (targetId) {
         onSelectJourney(targetId);
         await runEvaluation(targetId);
+      } else {
+        onSelectJourney('');
+        setEvaluation(null);
       }
     } catch (err) {
       const restored = await loadFromIndexedDbFallback(selectedJourneyId);
@@ -202,8 +206,9 @@ export default function DashboardPage({
   }
 
   useEffect(() => {
+    if (isOnline && !healthReady) return;
     loadDashboardData();
-  }, [isOnline, health?.dataMode]);
+  }, [isOnline, healthReady, health?.dataMode]);
 
   useEffect(() => {
     if (!isOnline || chaos?.deadZoneActive) return undefined;
